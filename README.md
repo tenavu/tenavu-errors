@@ -87,6 +87,9 @@ have rows in the default table.
 
 A wrong value stops the deployment with a message that names the property.
 
+**A bare scheme as a trusted base (`https:`, `urn:`) trusts the problem of any system** whose `type`
+uses it, and its text then reaches your callers. Name the whole base of the systems you trust.
+
 ## Your table
 
 `src/main/resources/tenavu/errors.yaml` is optional. A row is keyed by an error type
@@ -118,8 +121,13 @@ A flow may fill the problem's `errors` before it fails:
 ```
 
 Each item needs a text `detail` and may have a text `pointer`, `parameter` or `header`; anything
-else is left out. The variable stays set after an `on-error-continue`: remove it if a later failure
-should not carry it.
+else is left out.
+
+## Variables after on-error-continue
+
+All four variables (`tenavuErrorStatus`, `tenavuErrorBody`, `tenavuErrorHeaders` and your
+`tenavuErrorList`) stay set after an `on-error-continue`. Remove them if the flow goes on and a later
+failure, or the listener, should not see them.
 
 ## What the caller can see
 
