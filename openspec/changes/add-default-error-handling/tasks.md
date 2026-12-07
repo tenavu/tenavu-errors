@@ -13,7 +13,7 @@
 
 ## 3. Response (`error-response`)
 
-- [x] 3.1 Table, lookup, retries, pass-up, Retry-After, composite. Verify, unit: `ErrorVectorsTest` ("Vectors", "Same status", "Different statuses", "Too many", "Trusted problem", "Untrusted problem", "Invalid lower member", "Composite" (`error-response`), "Retry-After", "Other status", "Passed-up errors win", "Handling breaks"); every response validated against the problem schema.
+- [x] 3.1 Table, lookup, retries, pass-up, Retry-After, composite. Verify, unit: `ErrorVectorsTest` ("Vectors", "Same status", "Different statuses", "Too many", "Trusted problem", "Untrusted problem", "Invalid lower member", "Composite" (`error-response`), "Retry-After", "Other status", "Passed-up errors win", "Handling breaks") and `DecisionTest` ("Malformed Retry-After"); every response validated against the problem schema.
 - [x] 3.2 Floor on the `raise-error` message. Verify, unit: `FloorVectorsTest` ("Secret in the message", and the floor cases of the requirement).
 - [x] 3.3 Real errors. Verify, MUnit `response-test-suite.xml`: "Called system", "Retried error", "APIkit", "raise-error message", "Mapped type", "Unreadable body", and one run each of "Same status", "Too many" (`parallel-foreach`) and "Retry-After".
 

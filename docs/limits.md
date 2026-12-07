@@ -22,6 +22,8 @@
 - `http.response.status_code` is written when the execution came in through an HTTP source, which the
   connector learns from the runtime's pipeline notifications. An application that turns them off
   would get events without the field (not tried).
+- The connector remembers a bounded number of running HTTP executions. One still running after about
+  50,000 later starts may be forgotten, and its event then has no `http.response.status_code`.
 
 ## Not verified
 
