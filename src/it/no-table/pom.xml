@@ -73,6 +73,10 @@
           <dynamicPorts>
             <dynamicPort>it.port</dynamicPort>
           </dynamicPorts>
+          <!-- MUnit deploys lazily unless told not to; here the whole application must deploy. -->
+          <systemPropertyVariables>
+            <munit.disable.lazy.initialization>true</munit.disable.lazy.initialization>
+          </systemPropertyVariables>
         </configuration>
       </plugin>
     </plugins>
