@@ -1,0 +1,4 @@
+# The table of the MUnit suites' application.
+tenavu_errors: 1
+rows:
+  "ORDERS:NOT_FOUND": { status: 404, slug: order-not-found, title: Order not found, detail: No order has this number., code: ORD-404 }
