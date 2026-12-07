@@ -47,8 +47,17 @@ final class RetryAfter {
         .appendValueReduced(ChronoField.YEAR, 2, 2, Year.now(ZoneOffset.UTC).getValue() - 49)
         .appendPattern(" HH:mm:ss 'GMT'")
         .toFormatter(Locale.US);
-    return List.of(strict(DateTimeFormatter.ofPattern("EEE, dd MMM uuuu HH:mm:ss 'GMT'", Locale.US)),
-        strict(rfc850), strict(DateTimeFormatter.ofPattern("EEE MMM ppd HH:mm:ss uuuu", Locale.US)));
+    // appendValue with a width: exactly four digits and no sign, which a "uuuu" pattern would allow.
+    DateTimeFormatter fixdate = new DateTimeFormatterBuilder()
+        .appendPattern("EEE, dd MMM ")
+        .appendValue(ChronoField.YEAR, 4)
+        .appendPattern(" HH:mm:ss 'GMT'")
+        .toFormatter(Locale.US);
+    DateTimeFormatter asctime = new DateTimeFormatterBuilder()
+        .appendPattern("EEE MMM ppd HH:mm:ss ")
+        .appendValue(ChronoField.YEAR, 4)
+        .toFormatter(Locale.US);
+    return List.of(strict(fixdate), strict(rfc850), strict(asctime));
   }
 
   /** Strict: a day that does not exist, or the wrong weekday, is not a date. */

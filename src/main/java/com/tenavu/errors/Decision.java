@@ -183,7 +183,10 @@ final class Decision {
     int omitted = 0;
     for (Failure.Route route : composite.children()) {
       Failure child = route.failure();
-      Failure unwrapped = child.isRetry() ? child.suppressed().get(0) : child;
+      Failure unwrapped = child;
+      while (unwrapped.isRetry()) {
+        unwrapped = unwrapped.suppressed().get(0);
+      }
       if (unwrapped.isComposite()) {
         omitted += causes(unwrapped, causes);
       } else if (causes.size() >= MAX_CAUSES) {

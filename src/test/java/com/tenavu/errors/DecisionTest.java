@@ -43,6 +43,43 @@ class DecisionTest {
     }
   }
 
+  @Test
+  @DisplayName("Too many: a doubly retried composite gives its children as causes")
+  void unwrapsNestedRetriesInCauses() {
+    List<AtomicInteger> reads = new ArrayList<>();
+    List<Failure.Route> inner = new ArrayList<>();
+    for (int i = 0; i < 25; i++) {
+      AtomicInteger count = new AtomicInteger();
+      reads.add(count);
+      inner.add(new Failure.Route(i, new Failure("HTTP", "NOT_FOUND", 404, null, () -> {
+        count.incrementAndGet();
+        return null;
+      }, null, List.of(), List.of())));
+    }
+    Failure twiceRetried = retried(retried(composite(inner)));
+    Decision.Answer answer = decision.decide(composite(List.of(new Failure.Route(0, twiceRetried))));
+
+    assertEquals(404, answer.status());
+    List<?> causes = (List<?>) answer.problem().get("causes");
+    assertEquals(20, causes.size());
+    assertEquals(5, answer.problem().get("causes_omitted"));
+    for (int i = 0; i < 20; i++) {
+      assertEquals(i, ((Map<?, ?>) causes.get(i)).get("route"));
+      assertEquals(404, ((Map<?, ?>) causes.get(i)).get("status"));
+    }
+    for (int i = 0; i < 25; i++) {
+      assertEquals(i < 20 ? 1 : 0, reads.get(i).get(), "child " + i);
+    }
+  }
+
+  private static Failure composite(List<Failure.Route> children) {
+    return new Failure("MULE", "COMPOSITE_ROUTING", null, null, () -> null, null, List.of(), children);
+  }
+
+  private static Failure retried(Failure last) {
+    return new Failure("MULE", "RETRY_EXHAUSTED", null, null, () -> null, null, List.of(last), List.of());
+  }
+
   private String retryAfter(String received) {
     return decision.decide(new Failure("HTTP", "SERVICE_UNAVAILABLE", 503, received, () -> null, null,
         List.of(), List.of())).retryAfter();
@@ -56,7 +93,9 @@ class DecisionTest {
       assertEquals(valid, retryAfter(valid));
     }
     for (String invalid : List.of("", "soon", "-1", "1.5", "12345678901", " 30", "30, 60", "30\r\nX-Injected: 1",
-        "Mon, 06 Nov 1994 08:49:37 GMT", "Sun, 31 Feb 1994 08:49:37 GMT", "1994-11-06T08:49:37Z")) {
+        "Mon, 06 Nov 1994 08:49:37 GMT", "Sun, 31 Feb 1994 08:49:37 GMT", "1994-11-06T08:49:37Z",
+        "Mon, 06 Nov -1994 08:49:37 GMT", "Mon, 06 Nov +10000 08:49:37 GMT", "Mon Nov  6 08:49:37 +10000",
+        "Sunday, 06-Nov-1994 08:49:37 GMT", "Sunday, 06-Nov-+94 08:49:37 GMT")) {
       assertNull(retryAfter(invalid), invalid);
     }
   }

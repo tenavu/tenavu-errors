@@ -34,6 +34,9 @@ class ErrorVectorsTest {
         {"error_type": "HTTP:SERVICE_UNAVAILABLE", "response_status": 503, "response_headers": {"Retry-After": "10"}},
         {"error_type": "HTTP:SERVICE_UNAVAILABLE", "response_status": 503, "response_headers": {"Retry-After": "60"}}]},
        "expected": {"status": 503, "slug": "upstream-unavailable", "retry_after": null}}""", """
+      {"id": "retry-after-malformed", "input": {"error_type": "HTTP:SERVICE_UNAVAILABLE",
+        "response_status": 503, "response_headers": {"Retry-After": "soon"}},
+       "expected": {"status": 503, "slug": "upstream-unavailable", "retry_after": null}}""", """
       {"id": "passup-invalid-member",
        "config": {"type_base": "https://api.acme.com/problems/", "trusted_type_bases": ["https://api.acme.com/problems/"]},
        "input": {"error_type": "HTTP:NOT_FOUND", "response_status": 404, "response_problem": {
