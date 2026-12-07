@@ -9,7 +9,7 @@
 ## 2. Build
 
 - [x] 2.1 `pom.xml` (extension, `-parameters`, `.mvn/settings.xml` without servers), `mise.toml`, contract files pinned at `c260d13` with the check script of `tenavu-logger`. Verify: `mvn clean verify`; `scripts/contract-files.sh check <checkout>`.
-- [ ] 2.2 `.github/workflows/ci.yml` from the reusable workflows of `tenavu/.github` (the approver pushes it: the agent's token has no `workflow` scope). Verify: CI green on the pull request.
+- [x] 2.2 `.github/workflows/ci.yml` from the reusable workflows of `tenavu/.github` (the approver pushes it: the agent's token has no `workflow` scope). Verify: CI green on the pull request.
 
 ## 3. Response (`error-response`)
 
