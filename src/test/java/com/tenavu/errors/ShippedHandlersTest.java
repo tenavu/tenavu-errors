@@ -51,6 +51,10 @@ class ShippedHandlersTest {
       assertEquals(expected, actual, tag);
     }
     assertEquals(0, logger.getElementsByTagName("configuration").getLength());
+    // Without it the runtime logs a block with the error's text.
+    for (String tag : List.of("on-error-propagate", "on-error-continue")) {
+      assertEquals("false", ((Element) logger.getElementsByTagName(tag).item(0)).getAttribute("logException"), tag);
+    }
     Element config = (Element) logger.getElementsByTagName("tenavu-errors:config").item(0);
     assertEquals("tenavu-errors-config", config.getAttribute("name"));
     assertEquals("true", config.getAttribute("loggerWritesEvent"));
