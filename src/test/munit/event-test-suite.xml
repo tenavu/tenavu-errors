@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The error event (specs/error-event), read back from the file tenavu.logger writes to. Each
+  test finds its events by a correlation id or a processor of its own.
+-->
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+      xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:db="http://www.mulesoft.org/schema/mule/db"
+      xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+        http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+        http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd">
+
+  <munit:config name="event-test-suite.xml"/>
+
+  <flow name="listen-upstream">
+    <http:listener config-ref="in" path="/t/upstream">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <flow-ref name="case-upstream"/>
+  </flow>
+
+  <flow name="case-upstream">
+    <http:request config-ref="out" method="GET" path="/backend/500"/>
+  </flow>
+
+  <flow name="listen-missing">
+    <http:listener config-ref="in" path="/t/missing">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <flow-ref name="case-missing"/>
+  </flow>
+
+  <flow name="case-missing">
+    <raise-error type="ORDERS:NOT_FOUND"/>
+  </flow>
+
+  <flow name="listen-private">
+    <http:listener config-ref="in" path="/t/private">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <flow-ref name="case-private"/>
+  </flow>
+
+  <flow name="case-private">
+    <flow-ref name="failing-private"/>
+  </flow>
+
+  <flow name="listen-retries">
+    <http:listener config-ref="in" path="/t/retries">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <flow-ref name="case-retries"/>
+  </flow>
+
+  <flow name="case-retries">
+    <until-successful maxRetries="2" millisBetweenRetries="10">
+      <flow-ref name="failing-private"/>
+    </until-successful>
+  </flow>
+
+  <flow name="listen-composite">
+    <http:listener config-ref="in" path="/t/composite">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <flow-ref name="case-composite"/>
+  </flow>
+
+  <flow name="case-composite">
+    <scatter-gather>
+      <route><flow-ref name="failing-private"/></route>
+      <route><flow-ref name="failing-private"/></route>
+    </scatter-gather>
+  </flow>
+
+  <flow name="listen-database">
+    <http:listener config-ref="in" path="/t/database">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <flow-ref name="case-database"/>
+  </flow>
+
+  <flow name="case-database">
+    <db:insert config-ref="h2">
+      <db:sql>INSERT INTO nowhere VALUES ('database-value-marker')</db:sql>
+    </db:insert>
+  </flow>
+
+  <flow name="failing-private">
+    <raise-error type="APP:BROKEN" description="private-description-marker"/>
+  </flow>
+
+  <flow name="scheduled">
+    <scheduler>
+      <scheduling-strategy>
+        <fixed-frequency frequency="600000"/>
+      </scheduling-strategy>
+    </scheduler>
+    <raise-error type="ORDERS:NOT_FOUND"/>
+  </flow>
+
+  <munit:test name="Server error">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-upstream"/>
+      <munit:enable-flow-source value="backend"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/t/upstream" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "e-server"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[502]"/>
+      <munit-tools:assert-equals actual="#[sizeOf(((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-server&quot;') map read($, &quot;application/json&quot;)))]" expected="#[1]"/>
+      <munit-tools:assert-equals actual="#[((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-server&quot;') map read($, &quot;application/json&quot;))[0].severity_text]" expected="#['ERROR']"/>
+      <munit-tools:assert-equals actual="#[((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-server&quot;') map read($, &quot;application/json&quot;))[0].&quot;error.type&quot;]" expected="#['HTTP:INTERNAL_SERVER_ERROR']"/>
+      <munit-tools:assert-equals actual="#[((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-server&quot;') map read($, &quot;application/json&quot;))[0].&quot;tenavu.component.path&quot;]" expected="#['case-upstream/processors/0']"/>
+      <munit-tools:assert-equals actual="#[((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-server&quot;') map read($, &quot;application/json&quot;))[0].&quot;code.file.path&quot;]" expected="#['event-test-suite.xml']"/>
+      <munit-tools:assert-equals actual="#[((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-server&quot;') map read($, &quot;application/json&quot;))[0].&quot;tenavu.problem.type&quot;]" expected="#['urn:tenavu:problem:upstream-error']"/>
+      <munit-tools:assert-equals actual="#[((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-server&quot;') map read($, &quot;application/json&quot;))[0].&quot;http.response.status_code&quot;]" expected="#[502]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Client error">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-missing"/>
+      <munit:enable-flow-source value="backend"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/t/missing" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "e-client"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[404]"/>
+      <munit-tools:assert-equals actual="#[sizeOf(((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-client&quot;') map read($, &quot;application/json&quot;)))]" expected="#[1]"/>
+      <munit-tools:assert-equals actual="#[((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-client&quot;') map read($, &quot;application/json&quot;))[0].severity_text]" expected="#['WARN']"/>
+      <munit-tools:assert-equals actual="#[((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-client&quot;') map read($, &quot;application/json&quot;))[0].&quot;tenavu.problem.code&quot;]" expected="#['ORD-404']"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Nothing else">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-private"/>
+      <munit:enable-flow-source value="backend"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/t/private" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "e-nothing"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[namesOf(((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-nothing&quot;') map read($, &quot;application/json&quot;))[0]) orderBy $]" expected="#[['body','code.file.path','code.line.number','deployment.environment.name','error.type','http.response.status_code','service.name','severity_number','severity_text','tenavu.component.path','tenavu.contract.version','tenavu.correlation_id','tenavu.problem.type','tenavu.trace_point','timestamp']]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Database error">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-database"/>
+      <munit:enable-flow-source value="backend"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/t/database" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "e-database"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[500]"/>
+      <munit-tools:assert-equals actual="#[sizeOf(((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-database&quot;') map read($, &quot;application/json&quot;)))]" expected="#[1]"/>
+      <munit-tools:assert-equals actual="#[lower(write(((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-database&quot;') map read($, &quot;application/json&quot;)), 'application/json')) contains 'database-value-marker']" expected="#[false]"/>
+      <munit-tools:assert-equals actual="#[lower(write(((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-database&quot;') map read($, &quot;application/json&quot;)), 'application/json')) contains 'nowhere']" expected="#[false]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Private flow and caller">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-private"/>
+      <munit:enable-flow-source value="backend"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/t/private" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "e-private"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[sizeOf(((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-private&quot;') map read($, &quot;application/json&quot;)))]" expected="#[1]"/>
+      <munit-tools:assert-equals actual="#[write(((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-private&quot;') map read($, &quot;application/json&quot;)), 'application/json') contains 'marker']" expected="#[false]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Retries">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-retries"/>
+      <munit:enable-flow-source value="backend"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/t/retries" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "e-retries"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[500]"/>
+      <munit-tools:assert-equals actual="#[sizeOf(((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-retries&quot;') map read($, &quot;application/json&quot;)))]" expected="#[3]"/>
+      <munit-tools:assert-equals actual="#[(((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-retries&quot;') map read($, &quot;application/json&quot;)) map $.&quot;error.type&quot;) distinctBy $]" expected="#[['APP:BROKEN']]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Composite">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-composite"/>
+      <munit:enable-flow-source value="backend"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/t/composite" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "e-composite"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[sizeOf(((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-composite&quot;') map read($, &quot;application/json&quot;)))]" expected="#[3]"/>
+      <munit-tools:assert-equals actual="#[sizeOf(((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-composite&quot;') map read($, &quot;application/json&quot;)) filter ($.&quot;error.type&quot; == 'MULE:COMPOSITE_ROUTING'))]" expected="#[1]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="APIkit">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="api-main"/>
+      <munit:enable-flow-source value="get:\things:api"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/api/things" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "e-apikit"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[500]"/>
+      <munit-tools:assert-equals actual="#[sizeOf(((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-apikit&quot;') map read($, &quot;application/json&quot;)))]" expected="#[1]"/>
+      <munit-tools:assert-equals actual="#[((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-apikit&quot;') map read($, &quot;application/json&quot;))[0].&quot;http.response.status_code&quot;]" expected="#[500]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="No HTTP response">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="scheduled"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <munit-tools:sleep time="3" timeUnit="SECONDS"/>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[sizeOf((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;scheduled/processors/0&quot;') map read($, &quot;application/json&quot;))]" expected="#[1]"/>
+      <munit-tools:assert-equals actual="#[((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;scheduled/processors/0&quot;') map read($, &quot;application/json&quot;))[0].severity_text]" expected="#['WARN']"/>
+      <munit-tools:assert-equals actual="#[((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;scheduled/processors/0&quot;') map read($, &quot;application/json&quot;))[0].&quot;http.response.status_code&quot; == null]" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;scheduled/processors/0&quot;') map read($, &quot;application/json&quot;))[0].&quot;tenavu.problem.code&quot;]" expected="#['ORD-404']"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Concurrent failures">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-missing"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <parallel-foreach collection="#[1 to 50]">
+        <http:request config-ref="out" method="GET" path="/t/missing" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "e-concurrent"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+      </parallel-foreach>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[sizeOf(((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;e-concurrent&quot;') map read($, &quot;application/json&quot;)))]" expected="#[50]"/>
+    </munit:validation>
+  </munit:test>
+
+</mule>

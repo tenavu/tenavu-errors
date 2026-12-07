@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  What the three suites share: the three files deploy as one application. It imports the shipped
+  handler, listens behind the README's error-response block and holds a backend that answers what
+  the path says and raises nothing.
+-->
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:db="http://www.mulesoft.org/schema/mule/db"
+      xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+        http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd">
+
+  <import file="tenavu/errors.xml"/>
+  <configuration defaultErrorHandler-ref="tenavu-errors"/>
+
+  <http:listener-config name="in">
+    <http:listener-connection host="localhost" port="${tenavu.test.port}"/>
+  </http:listener-config>
+  <http:request-config name="out">
+    <http:request-connection host="localhost" port="${tenavu.test.port}"/>
+  </http:request-config>
+  <db:config name="h2">
+    <db:generic-connection url="jdbc:h2:mem:errors" driverClassName="org.h2.Driver"/>
+  </db:config>
+  <apikit:config name="api" raml="api/api.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus"/>
+
+  <flow name="backend">
+    <http:listener config-ref="in" path="/backend/{kind}">
+      <http:response statusCode="#[vars.status]">
+        <http:headers><![CDATA[#[vars.headers default {}]]]></http:headers>
+      </http:response>
+    </http:listener>
+    <set-variable variableName="kind" value="#[attributes.uriParams.kind]"/>
+    <choice>
+      <when expression="#[vars.kind == 'limited']">
+        <set-variable variableName="status" value="429"/>
+        <set-variable variableName="headers" value='#[{"Retry-After": "30"}]'/>
+      </when>
+      <when expression="#[vars.kind == 'problem']">
+        <set-variable variableName="status" value="409"/>
+        <set-payload value='#[output application/problem+json --- {"type": "https://api.acme.com/problems/order-closed", title: "Order closed", detail: "Order A-1 is closed", code: "SYS-9"}]'/>
+      </when>
+      <when expression="#[vars.kind == 'garbled']">
+        <set-variable variableName="status" value="404"/>
+        <set-payload value='#["{not json"]' mimeType="application/problem+json"/>
+      </when>
+      <otherwise>
+        <set-variable variableName="status" value="#[vars.kind as Number]"/>
+      </otherwise>
+    </choice>
+  </flow>
+
+  <flow name="api-main">
+    <http:listener config-ref="in" path="/api/*">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <apikit:router config-ref="api"/>
+  </flow>
+
+  <flow name="get:\things:api">
+    <raise-error type="APP:BROKEN"/>
+  </flow>
+</mule>
