@@ -1,0 +1,49 @@
+## ADDED Requirements
+
+### Requirement: Event written by the logger
+With `loggerWritesEvent` true the connector SHALL write no event. `tenavu/errors-with-logger.xml` SHALL call `tenavu-logger:log`, only when `firstHandling` is true, with `tracePoint` `error`, message `Error handled`, `problem` the answered body and `status` the answered status when `http` is true, otherwise null. Each failure then has one `error` event, the logger's, as section 3, "In the log", says.
+
+#### Scenario: One event with the problem
+- **WHEN** a request fails with a `raise-error` of the application, in a private flow
+- **THEN** there is exactly one `error` event, with `tenavu.problem.type`, `exception.message` and `http.response.status_code`, and none from the minimal event
+
+#### Scenario: Called system's error
+- **WHEN** a called system answers 500 with a JSON body
+- **THEN** the one event is `ERROR` and has `tenavu.upstream.body`
+
+#### Scenario: Client error
+- **WHEN** a request fails with 404
+- **THEN** the one event is `WARN`
+
+#### Scenario: No HTTP response
+- **WHEN** the failure is in a flow with no HTTP source
+- **THEN** the one event has no `http.response.status_code`
+
+#### Scenario: Database error
+- **WHEN** a database call with a syntax error is handled
+- **THEN** the one event has no `exception.message` and no log line holds the statement
+
+#### Scenario: Retries and composite
+- **WHEN** `until-successful` with 2 retries calls a failing private flow, and in another request two `scatter-gather` routes fail in private flows
+- **THEN** each gives 3 events, as with the minimal event
+
+## MODIFIED Requirements
+
+### Requirement: Minimal event
+For a handled failure, unless `loggerWritesEvent` is true, the connector SHALL write the minimal event of section 3, "In the log", as one line of JSON to `tenavu.logger.error`, with the severity of that section and `body` `Error handled`, valid against `schemas/log-event.schema.json`. It SHALL carry no description, causes, upstream body or stack trace.
+
+#### Scenario: Server error
+- **WHEN** a request fails with 502 after an upstream 500
+- **THEN** one ERROR event has `error.type`, the failing processor's location, `tenavu.problem.type` and `http.response.status_code` 502
+
+#### Scenario: Client error
+- **WHEN** a request fails with 404 and its row has code `ORD-404`
+- **THEN** one WARN event has `tenavu.problem.code` `ORD-404`
+
+#### Scenario: No HTTP response
+- **WHEN** the failure is in a flow started by a scheduler
+- **THEN** the event has no `http.response.status_code` and its severity follows the table's status
+
+#### Scenario: Database error
+- **WHEN** a database call fails with a value in its message
+- **THEN** no part of the event holds that value or the statement
