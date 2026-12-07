@@ -32,3 +32,24 @@ whether the execution came in over HTTP from a private flow's first handling; th
 that reaches the listener from the variable; errors raised by a source; queue consumers; whether `error.cause` stays the same
 instance through an APIkit router and between an attempt and `suppressedErrors`. Task 1 tries the
 first three and these two. If one cannot be done, the spec changes before the build goes on.
+
+## Probe results (task 1.1, Mule CE 4.9.0, a throwaway extension and MUnit run)
+
+All of them can be done, so no requirement changed.
+
+- **`raise-error` or `error-mapping`:** `error.getFailingComponent()` names the location, and
+  `ConfigurationComponentLocator.find` of it gives the component's identifier (`raise-error`, or
+  `http:request` for a mapped error).
+- **HTTP source from a private flow:** an operation cannot read the event's source, but the
+  `PROCESS_START` pipeline notification gives `getOriginatingLocation()`, the source. The ids of the
+  events of referenced flows and routes are the parent's id plus `_` and digits.
+- **Media type at the listener:** a variable set with `application/problem+json` arrives with that
+  `Content-Type`. A bare `#[vars.x]` that is unset sends `error.description`, and a failing body
+  expression sends DataWeave's message; `output application/problem+json --- vars.x default {...}`
+  is right both set and unset.
+- **Identity of `error.cause`:** the same instance in a private flow and its caller and through the
+  APIkit router; `suppressedErrors[0].cause` of `until-successful` is that of the last attempt; a
+  composite's children have the routes' causes and the composite's own is distinct.
+  `getSuppressedErrors` is not in the public `Error` API and is read by reflection.
+
+Still not verified: errors raised by a source, and queue consumers.

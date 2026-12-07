@@ -18,9 +18,14 @@ Approver: brunosouzas
 Docs: README.md, docs/, AGENTS.md; external: brain vault 10-personal/projects/mulesoft/tenavu/
 Article: none
 
-- Build: none yet; the first implementation adds `mvn clean verify` (Java 17, Maven 3.9)
-- Test: `openspec validate --all --strict`, and the build once it exists
-- CI: none yet; the first implementation adds it from the reusable workflows of `tenavu/.github`
+- Build: `mvn clean verify` (Java 17, Maven 3.9)
+- Test: `mvn clean verify` and `openspec validate --all --strict`; after a change to code, pom or
+  `src/it`, also `mvn clean verify -Pintegration`; after moving the contract pin,
+  `scripts/contract-files.sh check <tenavu-contract checkout>`
+- CI (`.github/workflows/ci.yml`, reusable workflows of `tenavu/.github`): the build, the contract
+  copies, `openspec validate` and `actionlint` on every pull request, with no secret, and
+  `unit / verify` (profile `unit`); the invoker applications (`integration / verify`) only on the
+  release pull request and on a manual run
 - Run locally: not applicable
 - Deliver and verify: nothing is released before the whole family is ready; a merge into `main`
   delivers nothing
@@ -39,7 +44,8 @@ Article: none
   Maven Central. The first official version is 1.0.0; no version, tag or release is made to try
   something out.
 - Libraries bundled with the connector (compile and runtime scope, transitive ones included) stay at
-  their latest versions, and the README lists them.
+  their latest versions, and the
+  README's "Dependencies" table lists them.
 - No `parent` POM shared with the other connectors; repeated CI and release steps are
   reusable workflows in `tenavu/.github`.
 - Public names (XML prefix, operations, files an application imports, Java packages, event fields)

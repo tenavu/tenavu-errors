@@ -54,7 +54,7 @@ A `MULE:COMPOSITE_ROUTING` failure SHALL be decided from its children at any dep
 - **THEN** there is no `Retry-After`
 
 ### Requirement: Passed-up problems
-Members of a called system's problem SHALL pass up only as section 3 says: from a trusted base, whole when the status does not change, `code` and `origin` alone when it does, nothing after 401, 403 or 407. A member that would pass up and is not valid against its definition in `schemas/problem.schema.json` is left out, and the table's value applies where the response needs one. Other members the lower body lacks do not matter. Every response SHALL be valid against that schema.
+Members of a called system's problem SHALL pass up only as section 3 says: from a trusted base, whole when the status does not change, `code` and `origin` alone when it does, nothing after 401, 403 or 407. An invalid `type` means nothing passes up. Every response SHALL be valid against `schemas/problem.schema.json`.
 
 #### Scenario: Trusted problem
 - **WHEN** a called system answers 409 with a problem whose type is under a trusted base
@@ -63,6 +63,9 @@ Members of a called system's problem SHALL pass up only as section 3 says: from 
 #### Scenario: Untrusted problem
 - **WHEN** the same problem comes from a base that is not listed
 - **THEN** nothing of its body is in the response
+
+### Requirement: Members of a passed-up problem
+Each member SHALL be taken only when present and valid against its definition in that schema (`format` is not asserted), `errors` and `causes` judged whole: one invalid item or more than 20 causes drops the member, and `causes_omitted` goes with `causes`. For a member not taken, `title` is the table's, `code` the row's and `origin` the connector's own; `detail`, `errors` and `causes` are left out.
 
 #### Scenario: Invalid lower member
 - **WHEN** a trusted 409 problem has 25 `causes`
