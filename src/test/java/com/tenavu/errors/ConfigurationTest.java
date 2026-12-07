@@ -1,6 +1,6 @@
 /*
- * The properties and tables that stop a deployment, and the order of catalogs. The src/it
- * applications show the same on a runtime.
+ * The properties and tables that stop a deployment, and the order of catalogs. tenavu/tenavu-tests
+ * shows the same with whole applications.
  */
 package com.tenavu.errors;
 
@@ -79,6 +79,12 @@ class ConfigurationTest {
         "tenavu/errors.yaml", file("extends: [a]"), "tenavu/errors/a.yaml", file("extends: [b]"),
         "tenavu/errors/b.yaml", file("extends: [a]"))));
     assertTrue(cycle.getMessage().contains("cycle"), cycle.getMessage());
+  }
+
+  @Test
+  @DisplayName("No table: the default table answers")
+  void noTable() {
+    assertEquals(503, load(Map.of()).row("HTTP", "CONNECTIVITY", null).status());
   }
 
   @Test

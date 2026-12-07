@@ -19,15 +19,13 @@ Docs: README.md, docs/, AGENTS.md; external: brain vault 10-personal/projects/mu
 Article: none
 
 - Build: `mvn clean verify` (Java 17, Maven 3.9)
-- Test: `mvn clean verify` and `openspec validate --all --strict`; after a change to code, pom or
-  `src/it`, also `mvn clean verify -Pintegration`; after moving the contract pin,
+- Test: `mvn clean verify` and `openspec validate --all --strict`; after moving the contract pin,
   `scripts/contract-files.sh check <tenavu-contract checkout>`
 - CI (`.github/workflows/ci.yml`, reusable workflows of `tenavu/.github`): the build, the contract
   copies, `openspec validate` and `actionlint` on every pull request, with no secret, and
-  `unit / verify` (profile `unit`); the invoker applications (`integration / verify`) only on the
-  release pull request and on a manual run
-- With `tenavu-logger`: whole-application tests of both are in `tenavu/tenavu-tests`, run on demand;
-  they block no pull request or tag. This repository takes no new application in `src/it`
+  `unit / verify` (profile `unit`)
+- Whole-application tests, alone or with `tenavu-logger`, are in `tenavu/tenavu-tests`, run on demand;
+  they block no pull request or tag. This repository takes none: no `src/it`
 - Run locally: not applicable
 - Deliver and verify: nothing is released before the whole family is ready; a merge into `main`
   delivers nothing

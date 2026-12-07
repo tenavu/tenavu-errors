@@ -192,8 +192,9 @@ Mule runtime provides the rest (the Mule and SDK APIs, `mule-core`, SLF4J).
 
 ## Building
 
-`mvn clean verify` (Java 17, Maven 3.9) runs the unit tests and the MUnit suites on Mule CE;
-`mvn clean verify -Pintegration` runs the applications of `src/it`. Neither needs a credential.
+`mvn clean verify` (Java 17, Maven 3.9) runs the unit tests and the MUnit suites on Mule CE, with no
+credential. Whole applications that use the connector are tested on demand in
+[`tenavu-tests`](https://github.com/tenavu/tenavu-tests).
 
 ## License
 

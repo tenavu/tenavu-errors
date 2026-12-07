@@ -21,6 +21,20 @@
 
   <munit:config name="response-test-suite.xml"/>
 
+  <flow name="listen-refused">
+    <http:listener config-ref="in" path="/t/refused">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <flow-ref name="case-refused"/>
+  </flow>
+
+  <flow name="case-refused">
+    <http:request method="GET" url="http://localhost:1/nothing"/>
+  </flow>
+
   <flow name="listen-called404">
     <http:listener config-ref="in" path="/t/called404">
       <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
@@ -419,6 +433,22 @@
       <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[404]"/>
       <munit-tools:assert-equals actual="#[attributes.headers.'content-type' startsWith 'application/problem+json']" expected="#[true]"/>
       <munit-tools:assert-equals actual="#[payload.&quot;type&quot;]" expected="#['urn:tenavu:problem:not-found']"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="A system that refuses the connection is 503">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-refused"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/t/refused" doc:name="client">
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[503]"/>
+      <munit-tools:assert-equals actual="#[attributes.headers.'content-type' startsWith 'application/problem+json']" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[payload.status]" expected="#[503]"/>
     </munit:validation>
   </munit:test>
 
