@@ -1,0 +1,1013 @@
+{
+  "contract": "1.0",
+  "kind": "masking",
+  "description": "Data policy vectors: floor.",
+  "cases": [
+    {
+      "id": "floor-secret-names-removed",
+      "description": "Floor names are removed whatever the case, separators or the policy; the path stays in masked_fields.",
+      "input": {
+        "content": {
+          "orderId": "A-1",
+          "password": "p",
+          "clientSecret": "s",
+          "Client-Secret": "s2",
+          "client_secret": "s3",
+          "Authorization": "Bearer abc"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.password",
+          "content.clientSecret",
+          "content.Client-Secret",
+          "content.client_secret",
+          "content.Authorization"
+        ],
+        "content": {
+          "orderId": "A-1"
+        }
+      }
+    },
+    {
+      "id": "floor-allow-does-not-exempt-floor",
+      "description": "allow never exempts a field from the floor.",
+      "policy": {
+        "tenavu_policy": 1,
+        "allow": [
+          "password",
+          "orderId"
+        ]
+      },
+      "input": {
+        "content": {
+          "password": "p",
+          "orderId": "A-1"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.password"
+        ],
+        "content": {
+          "orderId": "A-1"
+        }
+      }
+    },
+    {
+      "id": "floor-detector-jwt",
+      "description": "A JWT inside free text is replaced; the rest of the string stays.",
+      "input": {
+        "content": {
+          "note": "token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl sent"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.note"
+        ],
+        "content": {
+          "note": "token [REDACTED] sent"
+        }
+      }
+    },
+    {
+      "id": "floor-detector-bearer",
+      "description": "A Bearer credential inside free text is replaced.",
+      "input": {
+        "content": {
+          "header": "Authorization failed for Bearer abcDEF123.xyz-9"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.header"
+        ],
+        "content": {
+          "header": "Authorization failed for [REDACTED]"
+        }
+      }
+    },
+    {
+      "id": "floor-detector-pem",
+      "description": "A PEM private key block is replaced as a whole.",
+      "input": {
+        "content": {
+          "blob": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkq\n-----END PRIVATE KEY-----"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.blob"
+        ],
+        "content": {
+          "blob": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "id": "floor-pan-in-text",
+      "description": "A PAN that passes Luhn shows at most its last four digits; the match is replaced by twelve asterisks and the last four.",
+      "input": {
+        "content": {
+          "msg": "card 4111111111111111 declined"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "card ************1111 declined"
+        }
+      }
+    },
+    {
+      "id": "floor-pan-fails-luhn",
+      "description": "Sixteen digits that fail Luhn are not a PAN and stay.",
+      "input": {
+        "content": {
+          "msg": "ref 4111111111111112 queued"
+        }
+      },
+      "expected": {
+        "masked_fields": [],
+        "content": {
+          "msg": "ref 4111111111111112 queued"
+        }
+      }
+    },
+    {
+      "id": "floor-cvv-removed",
+      "description": "cvv is a floor name.",
+      "input": {
+        "content": {
+          "cvv": "123",
+          "amount": 10
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.cvv"
+        ],
+        "content": {
+          "amount": 10
+        }
+      }
+    },
+    {
+      "id": "floor-names-complete",
+      "description": "Every floor name is removed, including a name written with a dot.",
+      "input": {
+        "content": {
+          "passwd": "v",
+          "pwd": "v",
+          "secret": "v",
+          "token": "v",
+          "access_token": "v",
+          "refresh_token": "v",
+          "id_token": "v",
+          "proxy_authorization": "v",
+          "cookie": "v",
+          "set_cookie": "v",
+          "api_key": "v",
+          "x_api_key": "v",
+          "private_key": "v",
+          "cvc": "v",
+          "pin": "v",
+          "track_data": "v",
+          "client.secret": "v",
+          "orderId": "A-1"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.passwd",
+          "content.pwd",
+          "content.secret",
+          "content.token",
+          "content.access_token",
+          "content.refresh_token",
+          "content.id_token",
+          "content.proxy_authorization",
+          "content.cookie",
+          "content.set_cookie",
+          "content.api_key",
+          "content.x_api_key",
+          "content.private_key",
+          "content.cvc",
+          "content.pin",
+          "content.track_data",
+          "content"
+        ],
+        "content": {
+          "orderId": "A-1"
+        }
+      }
+    },
+    {
+      "id": "floor-detector-basic",
+      "description": "A Basic credential inside free text is replaced, the word included.",
+      "input": {
+        "content": {
+          "hdr": "sent Basic dXNlcjpwYXNzd29yZA== ok"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.hdr"
+        ],
+        "content": {
+          "hdr": "sent [REDACTED] ok"
+        }
+      }
+    },
+    {
+      "id": "floor-pan-spaces",
+      "description": "A PAN written with spaces between its groups is a PAN: the separators are dropped.",
+      "input": {
+        "content": {
+          "msg": "card 4111 1111 1111 1111 declined"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "card ************1111 declined"
+        }
+      }
+    },
+    {
+      "id": "floor-pan-hyphens",
+      "description": "A PAN written with hyphens is a PAN.",
+      "input": {
+        "content": {
+          "msg": "card 4111-1111-1111-1111 declined"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "card ************1111 declined"
+        }
+      }
+    },
+    {
+      "id": "floor-pan-13-digits",
+      "description": "A 13-digit PAN gets nine asterisks and the last four.",
+      "input": {
+        "content": {
+          "msg": "old card 4222222222222 ok"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "old card *********2222 ok"
+        }
+      }
+    },
+    {
+      "id": "floor-pan-19-digits",
+      "description": "A 19-digit PAN gets fifteen asterisks and the last four.",
+      "input": {
+        "content": {
+          "msg": "card 6759649826438453003 ok"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "card ***************3003 ok"
+        }
+      }
+    },
+    {
+      "id": "floor-cannot-be-lowered",
+      "description": "A policy that gives a floor name another class or action changes nothing: the field is still removed.",
+      "policy": {
+        "tenavu_policy": 1,
+        "fields": [
+          {
+            "name": "password",
+            "class": "personal",
+            "action": "redact"
+          }
+        ]
+      },
+      "input": {
+        "content": {
+          "password": "p",
+          "orderId": "A-1"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.password"
+        ],
+        "content": {
+          "orderId": "A-1"
+        }
+      }
+    },
+    {
+      "id": "floor-company-cannot-be-lowered",
+      "description": "The same holds for a company policy loaded by extends.",
+      "policy": {
+        "tenavu_policy": 1,
+        "extends": [
+          "acme-baseline"
+        ]
+      },
+      "policies": {
+        "acme-baseline": {
+          "tenavu_policy": 1,
+          "fields": [
+            {
+              "name": "cvv",
+              "class": "pci",
+              "action": "redact"
+            }
+          ]
+        }
+      },
+      "input": {
+        "content": {
+          "cvv": "123",
+          "orderId": "A-1"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.cvv"
+        ],
+        "content": {
+          "orderId": "A-1"
+        }
+      }
+    },
+    {
+      "id": "floor-pci-class-redact-limits-detector",
+      "description": "With the class action redact, a PAN in text becomes [REDACTED]; last4 is the most a PAN may reveal, never more.",
+      "policy": {
+        "tenavu_policy": 1,
+        "classes": {
+          "pci": {
+            "action": "redact"
+          }
+        }
+      },
+      "input": {
+        "content": {
+          "msg": "card 4111111111111111 x"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "card [REDACTED] x"
+        }
+      }
+    },
+    {
+      "id": "floor-pan-then-cvv",
+      "description": "A PAN followed by a separate number: the 19-digit run fails Luhn, the procedure falls back to the 16 digits and the PAN does not leak.",
+      "input": {
+        "content": {
+          "msg": "card 4111111111111111 123 ok"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "card ************1111 123 ok"
+        }
+      }
+    },
+    {
+      "id": "floor-pan-then-expiry",
+      "description": "A PAN followed by an expiry date is masked and the date stays.",
+      "input": {
+        "content": {
+          "msg": "card 4111 1111 1111 1111 12/27"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "card ************1111 12/27"
+        }
+      }
+    },
+    {
+      "id": "floor-pan-glued-to-letters",
+      "description": "Letters around a digit run do not hide a PAN: only a digit before or after the run matters, so the PAN is still found.",
+      "input": {
+        "content": {
+          "msg": "ref4111111111111111x"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "ref************1111x"
+        }
+      }
+    },
+    {
+      "id": "floor-pan-json-number",
+      "description": "A PAN held as a JSON integer is found; the masked value is a string.",
+      "input": {
+        "content": {
+          "n": 4111111111111111
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.n"
+        ],
+        "content": {
+          "n": "************1111"
+        }
+      }
+    },
+    {
+      "id": "floor-pem-truncated",
+      "description": "A PEM block with no END line is replaced up to the end of the string.",
+      "input": {
+        "content": {
+          "blob": "x -----BEGIN RSA PRIVATE KEY-----\nMIIEvQIBADANBgkq"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.blob"
+        ],
+        "content": {
+          "blob": "x [REDACTED]"
+        }
+      }
+    },
+    {
+      "id": "floor-overlap-basic-and-jwt",
+      "description": "Basic and the token it carries overlap: the spans merge into one [REDACTED].",
+      "input": {
+        "content": {
+          "hdr": "Basic eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.hdr"
+        ],
+        "content": {
+          "hdr": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "id": "floor-pan-run-with-chance-prefix",
+      "description": "A group before the PAN can make a shorter candidate pass Luhn by chance; the span still covers the whole PAN.",
+      "input": {
+        "content": {
+          "msg": "paid 2000 5555 5555 5555 4444"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "paid ****************4444"
+        }
+      }
+    },
+    {
+      "id": "floor-bearer-nbsp",
+      "description": "A no-break space (U+00A0) after Bearer is part of the pattern.",
+      "input": {
+        "content": {
+          "hdr": "Sent Bearer abcdefghijk"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.hdr"
+        ],
+        "content": {
+          "hdr": "Sent [REDACTED]"
+        }
+      }
+    },
+    {
+      "id": "floor-pan-as-key",
+      "description": "A PAN used as a key is changed and the path is recorded as the parent's.",
+      "input": {
+        "content": {
+          "cards": {
+            "4111111111111111": {
+              "status": "blocked"
+            }
+          }
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.cards"
+        ],
+        "content": {
+          "cards": {
+            "************1111": {
+              "status": "blocked"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "floor-name-folding-ascii",
+      "description": "Names fold only A-Z: PIN is the floor name, a long s is not a letter that folds.",
+      "input": {
+        "content": {
+          "PIN": "1",
+          "ſecret": "x"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.PIN"
+        ],
+        "content": {
+          "ſecret": "x"
+        }
+      }
+    },
+    {
+      "id": "floor-pgp-private-key-block",
+      "description": "A PGP private key block is replaced as a whole.",
+      "input": {
+        "content": {
+          "blob": "-----BEGIN PGP PRIVATE KEY BLOCK-----\nlQOYBF\n-----END PGP PRIVATE KEY BLOCK-----"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.blob"
+        ],
+        "content": {
+          "blob": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "id": "floor-pan-hull-of-candidates",
+      "description": "The span runs from the earliest start to the latest end of the passing candidates.",
+      "input": {
+        "content": {
+          "msg": "1 4111 1111 1111 1111 1"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "**************1111"
+        }
+      }
+    },
+    {
+      "id": "floor-bearer-swallows-pan-anchor",
+      "description": "A Bearer match that reaches into a PAN merges with it: one [REDACTED], no digits left.",
+      "input": {
+        "content": {
+          "msg": "Bearer abcdefgh-4539 1488 0343 6467"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "id": "floor-bearer-percent-20",
+      "description": "A URL-encoded space after Bearer is a separator.",
+      "input": {
+        "content": {
+          "url": "/ws?auth=Bearer%20eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.url"
+        ],
+        "content": {
+          "url": "/ws?auth=[REDACTED]"
+        }
+      }
+    },
+    {
+      "id": "floor-bearer-colon",
+      "description": "A colon after Bearer is a separator.",
+      "input": {
+        "content": {
+          "hdr": "x Bearer: abcdefgh12 y"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.hdr"
+        ],
+        "content": {
+          "hdr": "x [REDACTED] y"
+        }
+      }
+    },
+    {
+      "id": "floor-jwe-empty-segment",
+      "description": "A compact JWE with an empty second segment is a token.",
+      "input": {
+        "content": {
+          "t": "v eyJhbGciOiJkaXIifQ..aXZpdmVjdG9y.Y2lwaGVy.dGFn ok"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.t"
+        ],
+        "content": {
+          "t": "v [REDACTED] ok"
+        }
+      }
+    },
+    {
+      "id": "floor-basic-short",
+      "description": "A short Basic credential is replaced.",
+      "input": {
+        "content": {
+          "hdr": "Basic dTpw"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.hdr"
+        ],
+        "content": {
+          "hdr": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "id": "floor-touching-spans-stay-apart",
+      "description": "An IBAN and a phone number that only touch do not merge: each is replaced on its own.",
+      "input": {
+        "content": {
+          "msg": "GB82WEST12345698765432+447700900123"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "[REDACTED][REDACTED]"
+        }
+      }
+    },
+    {
+      "id": "floor-jwt-after-space",
+      "description": "A token after a space is matched whole.",
+      "input": {
+        "content": {
+          "msg": "x eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln y"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "x [REDACTED] y"
+        }
+      }
+    },
+    {
+      "id": "floor-assignment-equals",
+      "description": "A floor name, =, and its value in text: the name and the value are replaced, the rest stays.",
+      "input": {
+        "content": {
+          "msg": "client_secret=abc123&grant_type=client_credentials"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "[REDACTED]&grant_type=client_credentials"
+        }
+      }
+    },
+    {
+      "id": "floor-assignment-colon",
+      "description": "A floor name, a colon and an unquoted value up to the next space.",
+      "input": {
+        "content": {
+          "msg": "login failed, password: hunter2 for user"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "login failed, [REDACTED] for user"
+        }
+      }
+    },
+    {
+      "id": "floor-assignment-json-in-string",
+      "description": "A JSON document held as a string: the name and its quoted value are replaced; the quote before the name stays.",
+      "input": {
+        "content": {
+          "msg": "{\"user\":\"a\",\"password\":\"p w\",\"n\":1}"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "{\"user\":\"a\",\"[REDACTED],\"n\":1}"
+        }
+      }
+    },
+    {
+      "id": "floor-assignment-escaped-json",
+      "description": "A JSON document with escaped quotes inside a string.",
+      "input": {
+        "content": {
+          "msg": "{\\\"token\\\":\\\"abc\\\",\\\"id\\\":1}"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "{\\\"[REDACTED],\\\"id\\\":1}"
+        }
+      }
+    },
+    {
+      "id": "floor-assignment-xml-element",
+      "description": "The text of an element named as a floor name: the open tag and the text are replaced, the close tag stays.",
+      "input": {
+        "content": {
+          "xml": "<order><password>p4ss</password><id>1</id></order>"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.xml"
+        ],
+        "content": {
+          "xml": "<order>[REDACTED]</password><id>1</id></order>"
+        }
+      }
+    },
+    {
+      "id": "floor-assignment-xml-prefix-and-attribute",
+      "description": "An element with a namespace prefix and an attribute.",
+      "input": {
+        "content": {
+          "xml": "<ns:token type=\"x\">abc</ns:token>"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.xml"
+        ],
+        "content": {
+          "xml": "[REDACTED]</ns:token>"
+        }
+      }
+    },
+    {
+      "id": "floor-assignment-cookie-line",
+      "description": "A cookie written as a header line: the value runs to the end of the line.",
+      "input": {
+        "content": {
+          "raw": "Cookie: sid=abc; theme=dark"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.raw"
+        ],
+        "content": {
+          "raw": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "id": "floor-assignment-authorization-line",
+      "description": "An Authorization header line holding a Bearer credential: the spans overlap and merge into one.",
+      "input": {
+        "content": {
+          "raw": "Authorization: Bearer abcdefghijk"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.raw"
+        ],
+        "content": {
+          "raw": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "id": "floor-assignment-longer-names-pass",
+      "description": "A floor name inside a longer name is no floor name: newPassword, db_password and token_type are left alone (a documented limit).",
+      "input": {
+        "content": {
+          "msg": "newPassword=abc db_password=x token_type=bearer"
+        }
+      },
+      "expected": {
+        "masked_fields": [],
+        "content": {
+          "msg": "newPassword=abc db_password=x token_type=bearer"
+        }
+      }
+    },
+    {
+      "id": "floor-assignment-in-allowed-field",
+      "description": "allow never exempts the floor, and strict mode does not stop the detector.",
+      "policy": {
+        "tenavu_policy": 1,
+        "mode": "strict",
+        "allow": [
+          "note"
+        ]
+      },
+      "input": {
+        "content": {
+          "note": "password=abc ok"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.note"
+        ],
+        "content": {
+          "note": "[REDACTED] ok"
+        }
+      }
+    },
+    {
+      "id": "floor-pan-single-separators",
+      "description": "A single tab, no-break space (U+00A0) or narrow no-break space (U+202F) between digits joins a PAN's groups.",
+      "input": {
+        "content": {
+          "tab": "4111\t1111\t1111\t1111",
+          "nbsp": "4111 1111 1111 1111",
+          "nnbsp": "4111 1111 1111 1111"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.tab",
+          "content.nbsp",
+          "content.nnbsp"
+        ],
+        "content": {
+          "tab": "************1111",
+          "nbsp": "************1111",
+          "nnbsp": "************1111"
+        }
+      }
+    },
+    {
+      "id": "floor-assignment-ws-security-password",
+      "description": "A WS-Security UsernameToken password, with the long Type attribute.",
+      "input": {
+        "content": {
+          "xml": "<wsse:Password Type=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordText\">s3cr3t</wsse:Password>"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.xml"
+        ],
+        "content": {
+          "xml": "[REDACTED]</wsse:Password>"
+        }
+      }
+    },
+    {
+      "id": "floor-assignment-cdata",
+      "description": "The text of an element in a CDATA section.",
+      "input": {
+        "content": {
+          "xml": "<password><![CDATA[s3cr3t]]></password>"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.xml"
+        ],
+        "content": {
+          "xml": "[REDACTED]</password>"
+        }
+      }
+    },
+    {
+      "id": "floor-assignment-dotted-name",
+      "description": "A property name with a dot before the floor name: the part from the floor name on is replaced.",
+      "input": {
+        "content": {
+          "msg": "db.password=s3cr3t"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "db.[REDACTED]"
+        }
+      }
+    },
+    {
+      "id": "floor-assignment-redacted-value-left",
+      "description": "The text REDACTED is not a secret: url.query keeps the names its rule left.",
+      "input": {
+        "attributes": {
+          "url.query": "page=2&access_token=REDACTED"
+        }
+      },
+      "expected": {
+        "masked_fields": [],
+        "attributes": {
+          "url.query": "page=2&access_token=REDACTED"
+        }
+      }
+    },
+    {
+      "id": "floor-assignment-authorization-digest",
+      "description": "An Authorization header line with a Digest response: the value runs to the end of the line.",
+      "input": {
+        "content": {
+          "raw": "Authorization: Digest username=\"a\", response=\"b\""
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.raw"
+        ],
+        "content": {
+          "raw": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "id": "floor-assignment-redacted-quoted-is-masked",
+      "description": "Only an unquoted REDACTED is left: a quoted one is a value like any other.",
+      "input": {
+        "content": {
+          "msg": "{\"password\":\"REDACTED\"}"
+        }
+      },
+      "expected": {
+        "masked_fields": [
+          "content.msg"
+        ],
+        "content": {
+          "msg": "{\"[REDACTED]}"
+        }
+      }
+    }
+  ]
+}

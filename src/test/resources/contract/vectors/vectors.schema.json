@@ -1,0 +1,1265 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tenavu:schema:vectors:1.0",
+  "title": "tenavu conformance vector file",
+  "description": "The shape of a file under vectors/. Every connector loads the files of the contract version it implements and checks that its own output equals each case's expected value.",
+  "type": "object",
+  "required": [
+  "contract",
+  "kind",
+  "cases"
+ ],
+  "additionalProperties": false,
+  "properties": {
+  "contract": {
+   "description": "Major.minor of the contract the vectors belong to.",
+   "type": "string",
+   "pattern": "^1\\.[0-9]+$"
+  },
+  "kind": {
+   "enum": [
+    "masking",
+    "errors",
+    "packs",
+    "trace-points"
+   ]
+  },
+  "description": {
+   "type": "string"
+  },
+  "cases": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "oneOf": [
+     {
+      "$ref": "#/$defs/maskingCase"
+     },
+     {
+      "$ref": "#/$defs/errorCase"
+     },
+     {
+      "$ref": "#/$defs/packCase"
+     },
+     {
+      "$ref": "#/$defs/tracePointCase"
+     }
+    ]
+   }
+  }
+ },
+  "allOf": [
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "masking"
+     }
+    }
+   },
+   "then": {
+    "properties": {
+     "cases": {
+      "items": {
+       "$ref": "#/$defs/maskingCase"
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "errors"
+     }
+    }
+   },
+   "then": {
+    "properties": {
+     "cases": {
+      "items": {
+       "$ref": "#/$defs/errorCase"
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "packs"
+     }
+    }
+   },
+   "then": {
+    "properties": {
+     "cases": {
+      "items": {
+       "$ref": "#/$defs/packCase"
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "trace-points"
+     }
+    }
+   },
+   "then": {
+    "properties": {
+     "cases": {
+      "items": {
+       "$ref": "#/$defs/tracePointCase"
+      }
+     }
+    }
+   }
+  }
+ ],
+  "$defs": {
+    "id": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9-]*$"
+  },
+    "maskingCase": {
+   "type": "object",
+   "required": [
+    "id",
+    "description",
+    "input",
+    "expected"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/id"
+    },
+    "description": {
+     "type": "string"
+    },
+    "policy": {
+     "description": "The application policy, validated by policy.schema.json (scripts/check.py does it). Absent means no application policy.",
+     "type": "object"
+    },
+    "policies": {
+     "description": "Company policies available to extends, by name.",
+     "type": "object",
+     "additionalProperties": {
+      "type": "object"
+     }
+    },
+    "packs": {
+     "description": "Packs turned on, as policy.packs would.",
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+     },
+     "uniqueItems": true
+    },
+    "company_packs": {
+     "description": "Company packs found at tenavu/packs/<name>.yaml, by name; one applies only when listed in packs.",
+     "type": "object",
+     "propertyNames": {
+      "pattern": "^[a-z][a-z0-9-]*-[a-z0-9-]*$"
+     },
+     "additionalProperties": {
+      "type": "object"
+     }
+    },
+    "environment": {
+     "description": "Environment properties.",
+     "type": "object",
+     "propertyNames": {
+      "enum": [
+       "tenavu.policy.mode",
+       "tenavu.policy.hash_key",
+       "tenavu.payload.enabled"
+      ]
+     },
+     "properties": {
+      "tenavu.policy.mode": {
+       "enum": [
+        "default",
+        "strict"
+       ]
+      },
+      "tenavu.policy.hash_key": {
+       "type": "string",
+       "minLength": 1
+      },
+      "tenavu.payload.enabled": {
+       "enum": [
+        true,
+        false,
+        "true",
+        "false"
+       ]
+      }
+     }
+    },
+    "input": {
+     "type": "object",
+     "additionalProperties": false,
+     "minProperties": 1,
+     "properties": {
+      "content": {},
+      "payload": {},
+      "attributes": {
+       "description": "Top-level attributes of the event: the keys outside tenavu.content and tenavu.payload.",
+       "type": "object"
+      }
+     }
+    },
+    "expected": {
+     "type": "object",
+     "required": [
+      "masked_fields"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "content": {
+       "description": "Expected content after masking; absent when the input had none."
+      },
+      "payload": {
+       "description": "Expected payload after masking; absent when the input had none."
+      },
+      "attributes": {
+       "description": "Expected top-level attributes after masking; absent when the input had none.",
+       "type": "object"
+      },
+      "masked_fields": {
+       "description": "The paths recorded in tenavu.masked_fields. Order is not significant.",
+       "type": "array",
+       "items": {
+        "type": "string",
+        "pattern": "^(content|payload)(\\.[^.\\[\\]]+|\\[\\])*$|^body$|^[a-z][a-z0-9_]*(\\.[A-Za-z0-9_-]+)+$"
+       },
+       "uniqueItems": true,
+       "maxItems": 50
+      }
+     }
+    }
+   }
+  },
+    "packCase": {
+   "type": "object",
+   "required": [
+    "id",
+    "description",
+    "pack",
+    "expected"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/id"
+    },
+    "description": {
+     "type": "string"
+    },
+    "pack": {
+     "description": "A company pack found at tenavu/packs/<name>.yaml, where <name> is its name, and listed in packs.",
+     "type": "object"
+    },
+    "expected": {
+     "type": "object",
+     "required": [
+      "loads"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "loads": {
+       "description": "false when listing the pack stops the deployment.",
+       "type": "boolean"
+      }
+     }
+    }
+   }
+  },
+    "errorCase": {
+      "type": "object",
+      "required": [
+    "id",
+    "description",
+    "scenario",
+    "input",
+    "expected"
+   ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+     "$ref": "#/$defs/id"
+    },
+        "description": {
+     "type": "string"
+    },
+        "scenario": {
+     "description": "Documentation only: an implementation decides from the input alone (a response_status makes it an error from a called system).",
+     "enum": [
+      "own",
+      "called"
+     ]
+    },
+        "config": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type_base": {
+       "type": "string"
+      },
+            "trusted_type_bases": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "pattern": "[/:]$"
+       },
+       "description": "Each base ends in / or :."
+      },
+            "application_table": {
+              "description": "Application rows (company catalog and application file already merged) by Mule error type (exact or *:IDENTIFIER), response status or ANY.",
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^(([A-Z][A-Z0-9_-]*|\\*):[A-Z][A-Z0-9_]*|[45][0-9]{2}|ANY)$"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "required": [
+         "status",
+         "slug"
+        ],
+                "additionalProperties": false,
+                "properties": {
+                  "status": {
+          "type": "integer",
+          "minimum": 400,
+          "maximum": 599,
+          "not": {
+           "const": 408
+          }
+         },
+                  "slug": {
+          "$ref": "#/$defs/id"
+         },
+                  "title": {"type": "string", "minLength": 1},
+                  "detail": {"type": "string", "minLength": 1},
+                  "code": {"type": "string", "minLength": 1}
+                }
+              }
+            },
+            "service_name": {"type": "string", "description": "The application's own service.name, written as origin."}
+          }
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "error_type": {
+       "description": "The Mule error type. Absent when matching is on the response status alone.",
+       "type": "string",
+       "pattern": "^[A-Z][A-Z0-9_-]*:[A-Z][A-Z0-9_]*$"
+      },
+            "response_status": {
+       "description": "Status of the response of the called system, when there is one.",
+       "type": "integer",
+       "minimum": 100,
+       "maximum": 599
+      },
+            "response_headers": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "string"
+       }
+      },
+            "response_problem": {
+       "description": "The problem+json body of the response, when it is one.",
+       "type": "object"
+      },
+            "raise_error_message": {"description": "Present when the failing component is a raise-error: its description.", "type": "string"},
+            "children": {"description": "Child errors of a composite error, in route order.", "type": "array", "items": {"$ref": "#/$defs/errorNode"}},
+            "suppressed": {"description": "The retried error of a RETRY_EXHAUSTED.", "$ref": "#/$defs/errorNode"}
+          },
+          "anyOf": [
+      {
+       "required": [
+        "error_type"
+       ]
+      },
+      {
+       "required": [
+        "response_status"
+       ]
+      }
+     ]
+        },
+        "expected": {
+          "type": "object",
+          "required": [
+      "status",
+      "slug"
+     ],
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+       "type": "integer",
+       "minimum": 400,
+       "maximum": 599,
+       "not": {
+        "const": 408
+       }
+      },
+            "slug": {
+       "$ref": "#/$defs/id",
+       "description": "The slug of the table row that decided the status. When body_from_below is true, type comes from the lower problem and is not base + slug."
+      },
+            "type": {
+       "description": "The full type of the problem. Absent when the case does not check it.",
+       "type": "string"
+      },
+            "retry_after": {
+       "type": "string"
+      },
+            "body_from_below": {
+              "description": "true when type, title, detail, errors, code, origin and causes come from the lower problem.",
+              "type": "boolean"
+            },
+            "detail": {"type": "string"},
+            "code": {"type": ["string", "null"], "description": "null: the member must be absent."},
+            "origin": {"type": ["string", "null"], "description": "null: the member must be absent."},
+            "causes": {
+              "description": "status and route of each cause, in order.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["status", "route"],
+                "additionalProperties": false,
+                "properties": {"status": {"type": "integer"}, "route": {"type": "integer"}}
+              }
+            },
+            "causes_omitted": {"type": "integer"}
+          }
+        }
+      }
+    },
+    "tracePointCase": {
+      "type": "object",
+      "required": [
+    "id",
+    "description",
+    "rule",
+    "input",
+    "expected"
+   ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+     "$ref": "#/$defs/id"
+    },
+        "description": {
+     "type": "string"
+    },
+        "rule": {
+     "enum": [
+      "outcome",
+      "query",
+      "message",
+      "media_type",
+      "process_stage",
+      "outcome_category",
+      "business_key",
+      "business_key_sent",
+      "business_key_received",
+      "call",
+      "automatic_call",
+      "automatic_source",
+      "summary",
+      "summary_size",
+      "debug_properties",
+      "debug_match",
+      "debug_line",
+      "debug_cap",
+      "debug_client_start_payload"
+     ]
+    },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "trace_point": {
+       "enum": [
+        "server.end",
+        "consumer.end"
+       ]
+      },
+            "status": {
+       "description": "The status the flow answers with, when it is usable.",
+       "type": "integer",
+       "minimum": 100,
+       "maximum": 599
+      },
+            "error": {
+       "description": "Whether the flow ended with an error.",
+       "type": "boolean"
+      },
+            "application_outcome": {
+       "type": "string"
+      },
+            "outcome": {
+       "description": "tenavu.outcome as written.",
+       "type": "string"
+      },
+            "application_category": {
+       "description": "The category the application gave.",
+       "type": "string"
+      },
+            "business_key": {
+       "description": "The business key as the application gives it or the caller sent it; for business_key_received, the value of the received header or property.",
+       "type": [
+        "string",
+        "number",
+        "boolean",
+        "object",
+        "array"
+       ]
+      },
+            "query": {
+       "description": "url.query as received, without the ?.",
+       "type": "string"
+      },
+            "message": {
+       "description": "The error description after masking.",
+       "type": "string"
+      },
+            "media_type": {
+       "description": "The media type the runtime holds, as text.",
+       "type": "string"
+      },
+            "process_stage": {
+       "description": "tenavu.process.stage as the application passes it, after the data policy.",
+       "type": "string"
+      },
+            "call": {
+       "description": "What the runtime holds around one call: the connector and operation, whether the message's attributes after the call are the call's own, and what its attributes, result and error carry. Fields the contract says are never written are given here too, to show they stay out.",
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "trace_point"
+       ],
+       "properties": {
+        "trace_point": {
+         "enum": [
+          "client.start",
+          "client.end",
+          "producer.send",
+          "error"
+         ]
+        },
+        "connector": {
+         "description": "tenavu.connector of the call.",
+         "type": "string"
+        },
+        "operation": {
+         "description": "The operation's XML element name as the application wrote it.",
+         "type": "string"
+        },
+        "statement": {
+         "description": "The statement text of a db call (never written).",
+         "type": "string"
+        },
+        "attributes_own": {
+         "description": "Whether the message's attributes after the call are the call's own; false when the operation left the previous call's attributes in place. Absent means false: the attributes are not read.",
+         "type": "boolean"
+        },
+        "attributes": {
+         "description": "What the message's attributes after the call carry.",
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "status_code": {
+           "description": "HTTP response status.",
+           "type": "integer"
+          },
+          "transport_status_code": {
+           "description": "The HTTP status of a SOAP call's transport.",
+           "type": "integer"
+          },
+          "destination": {
+           "type": "string"
+          },
+          "message_id": {
+           "type": "string"
+          },
+          "redelivered": {
+           "type": "boolean"
+          },
+          "delivery_count": {
+           "type": "integer"
+          },
+          "user_properties": {
+           "description": "A JMS message's user properties (never written).",
+           "type": "object",
+           "additionalProperties": {
+            "type": [
+             "string",
+             "integer",
+             "boolean"
+            ]
+           }
+          },
+          "size": {
+           "description": "A file's size in bytes.",
+           "type": "integer"
+          },
+          "path": {
+           "description": "A file's path (never written at INFO).",
+           "type": "string"
+          }
+         }
+        },
+        "result": {
+         "description": "What the call's result carries.",
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "affected_rows": {
+           "type": "integer"
+          }
+         }
+        },
+        "error": {
+         "description": "The error the call raised, or the error being logged on the error trace point.",
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "type"
+         ],
+         "properties": {
+          "type": {
+           "description": "The Mule error type, NAMESPACE:IDENTIFIER.",
+           "type": "string"
+          },
+          "description": {
+           "description": "The error's description after masking.",
+           "type": "string"
+          },
+          "response_status": {
+           "description": "The status of the HTTP response that failed, when one arrived.",
+           "type": "integer"
+          },
+          "sql_state": {
+           "description": "The SQLSTATE of the first SQLException in the cause chain.",
+           "type": "string"
+          },
+          "vendor_code": {
+           "description": "Its vendor error code.",
+           "type": "integer"
+          },
+          "fault_code": {
+           "description": "The SOAP fault code as {namespace}local.",
+           "type": "string"
+          },
+          "fault_subcode": {
+           "description": "The fault's first subcode as {namespace}local.",
+           "type": "string"
+          },
+          "fault_reason": {
+           "description": "The fault's reason (never written).",
+           "type": "string"
+          },
+          "fault_detail": {
+           "description": "The fault's detail (never written).",
+           "type": "string"
+          },
+          "children": {
+           "description": "The child errors of a composite error (scatter-gather, parallel-foreach), each with its type and its own children.",
+           "type": "array",
+           "items": {
+            "$ref": "#/$defs/childError"
+           }
+          }
+         }
+        }
+       },
+       "allOf": [
+        {
+         "if": {
+          "properties": {
+           "trace_point": {
+            "const": "error"
+           }
+          }
+         },
+         "then": {
+          "required": [
+           "error"
+          ]
+         },
+         "else": {
+          "required": [
+           "connector",
+           "operation"
+          ]
+         }
+        }
+       ]
+      },
+            "recorded": {
+       "description": "What one execution recorded, as given: stages, calls as their entries, and the end's error with its child errors under children.",
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "stages": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "calls": {
+         "type": "array",
+         "items": {
+          "type": "object"
+         }
+        },
+        "error": {
+         "type": "object"
+        }
+       }
+      },
+            "summary": {
+       "description": "A tenavu.summary as built and masked, before the size limit.",
+       "type": "object"
+      },
+            "drops": {
+       "description": "How many of the summary's size steps the event needs, after payload, content and stack trace.",
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 5
+      },
+            "operation": {
+       "description": "A connector operation as prefix:element, for automatic calls.",
+       "type": "string",
+       "pattern": "^[a-z-]+:[a-z-]+$"
+      },
+            "source": {
+       "description": "The source of a flow as prefix:element.",
+       "type": "string",
+       "pattern": "^[a-z-]+:[a-z-]+$"
+      },
+            "debug_properties": {
+       "description": "The four debug session properties as the environment holds them, when set.",
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "tenavu.debug.client_ids": {
+         "type": "string"
+        },
+        "tenavu.debug.business_keys": {
+         "type": "string"
+        },
+        "tenavu.debug.correlation_ids": {
+         "type": "string"
+        },
+        "tenavu.debug.until": {
+         "type": "string"
+        }
+       }
+      },
+            "now": {
+       "description": "The moment of the deployment, as an RFC 3339 instant in UTC.",
+       "type": "string",
+       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+      },
+            "debug_values": {
+       "description": "The configured values after parsing (trimmed, no empty entry, no repeat).",
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "client_ids": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "business_keys": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "correlation_ids": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       }
+      },
+            "debug_event": {
+       "description": "What an event of the execution holds: its correlation id, the business key it carries and the client id read at the server.start, null when it has none.",
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "correlation_id"
+       ],
+       "properties": {
+        "correlation_id": {
+         "type": "string"
+        },
+        "business_key": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "client_id": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       }
+      },
+            "debug_original": {
+       "description": "The original event of a matched execution: its severity, whether its logger writes it, and the names of the fields DEBUG would add to it.",
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "severity",
+        "written",
+        "adds"
+       ],
+       "properties": {
+        "severity": {
+         "enum": [
+          "TRACE",
+          "DEBUG",
+          "INFO",
+          "WARN",
+          "ERROR"
+         ]
+        },
+        "written": {
+         "type": "boolean"
+        },
+        "adds": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       }
+      },
+            "debug_counts": {
+       "description": "The extra lines already written for each configured value, by a label of the case, in this instance.",
+       "type": "object",
+       "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+       }
+      },
+            "debug_matched": {
+       "description": "The labels of the configured values the event matched.",
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+            "parameter": {
+       "description": "The expression the developer wrote for the operation's payload parameter; null or absent when left unset.",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+            "cause_statuses": {
+              "description": "outcome_category: the statuses of the causes the connector is given.",
+              "type": "array",
+              "items": {"type": "integer"}
+            }
+          }
+        },
+        "expected": {
+     "type": "object",
+     "additionalProperties": false,
+     "minProperties": 1,
+     "properties": {
+      "outcome": {
+       "type": "string"
+      },
+      "summary": {
+       "description": "null: the field is left out.",
+       "type": [
+        "object",
+        "null"
+       ]
+      },
+      "outcome_category": {
+       "description": "null: the field is left out.",
+       "enum": [
+        "business",
+        "technical",
+        null
+       ]
+      },
+      "business_key": {
+       "description": "null: the field is left out.",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "sent": {
+       "description": "null: nothing is sent.",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "query": {
+       "type": "string"
+      },
+      "masked": {
+       "description": "Whether url.query is recorded in tenavu.masked_fields.",
+       "type": "boolean"
+      },
+      "message": {
+       "type": "string"
+      },
+      "media_type": {
+       "description": "null: the field is left out.",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "process_stage": {
+       "description": "null: the field is left out.",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "fields": {
+       "description": "Exactly the fields of the per-connector table (and exception.message on error) the connector writes for this call; any other key of that set is left out.",
+       "type": "object",
+       "additionalProperties": {
+        "type": [
+         "string",
+         "integer",
+         "boolean"
+        ]
+       }
+      },
+      "points": {
+       "description": "The trace points an automatic call of the operation writes.",
+       "type": "array",
+       "items": {
+        "enum": [
+         "client.start",
+         "client.end",
+         "producer.send"
+        ]
+       }
+      },
+      "kind": {
+       "description": "The kind of the automatic start and end of a flow with this source.",
+       "enum": [
+        "server",
+        "consumer"
+       ]
+      },
+      "stops": {
+       "description": "Whether the deployment stops.",
+       "type": "boolean"
+      },
+      "on": {
+       "description": "Whether the session is on at the deployment.",
+       "type": "boolean"
+      },
+      "warning": {
+       "description": "Whether the deployment writes the warning of a past end.",
+       "type": "boolean"
+      },
+      "values": {
+       "description": "The configured values, by property, after parsing.",
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "client_ids": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "business_keys": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "correlation_ids": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       }
+      },
+      "matches": {
+       "description": "Which of the three matched the event, in this order.",
+       "type": "array",
+       "items": {
+        "enum": [
+         "correlation_id",
+         "business_key",
+         "client_id"
+        ]
+       }
+      },
+      "line": {
+       "description": "Whether an extra line is written for the original.",
+       "type": "boolean"
+      },
+      "written": {
+       "description": "Whether an extra line is written.",
+       "type": "boolean"
+      },
+      "counts": {
+       "description": "The extra lines written for each value after the event.",
+       "type": "object",
+       "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+       }
+      },
+      "stopped": {
+       "description": "The matched values already at their cap, which stop (one warning each, the first time).",
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "payload": {
+       "description": "Whether the extra line carries the payload.",
+       "type": "boolean"
+      },
+      "adopted": {
+       "description": "null: the received value is not adopted.",
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     }
+    }
+      },
+      "allOf": [
+    {
+     "if": {
+      "properties": {
+       "rule": {
+        "const": "call"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "input": {
+        "required": [
+         "call"
+        ]
+       },
+       "expected": {
+        "required": [
+         "fields"
+        ]
+       }
+      }
+     },
+     "else": {
+      "properties": {
+       "input": {
+        "not": {
+         "required": [
+          "call"
+         ]
+        }
+       },
+       "expected": {
+        "not": {
+         "required": [
+          "fields"
+         ]
+        }
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "rule": {
+        "const": "debug_properties"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "input": {
+        "required": [
+         "debug_properties",
+         "now"
+        ]
+       },
+       "expected": {
+        "required": [
+         "stops"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "rule": {
+        "const": "debug_match"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "input": {
+        "required": [
+         "debug_values",
+         "debug_event"
+        ]
+       },
+       "expected": {
+        "required": [
+         "matches"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "rule": {
+        "const": "debug_line"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "input": {
+        "required": [
+         "debug_original"
+        ]
+       },
+       "expected": {
+        "required": [
+         "line"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "rule": {
+        "const": "debug_cap"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "input": {
+        "required": [
+         "debug_counts",
+         "debug_matched"
+        ]
+       },
+       "expected": {
+        "required": [
+         "written",
+         "counts",
+         "stopped"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "rule": {
+        "const": "debug_client_start_payload"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "input": {
+        "required": [
+         "operation"
+        ]
+       },
+       "expected": {
+        "required": [
+         "payload"
+        ]
+       }
+      }
+     }
+    }
+   ]
+    },
+    "childError": {
+   "type": "object",
+   "required": [
+    "type"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "type": {
+     "type": "string"
+    },
+    "children": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/childError"
+     }
+    }
+   }
+  },
+    "errorNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["error_type"],
+      "properties": {
+        "error_type": {
+          "description": "The Mule error type. Absent when matching is on the response status alone.",
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_-]*:[A-Z][A-Z0-9_]*$"
+        },
+        "response_status": {
+          "description": "Status of the response of the called system, when there is one.",
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        },
+        "children": {"type": "array", "items": {"$ref": "#/$defs/errorNode"}}
+      }
+    }
+  }
+}
