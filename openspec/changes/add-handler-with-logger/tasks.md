@@ -6,8 +6,8 @@
 
 ## 2. Connector
 
-- [ ] 2.1 `loggerWritesEvent`, `answersHttp` and `firstHandling`; unit tests in a new `ErrorHandlingTest`: "Private flow and caller", "No HTTP source", and no event with the flag set. The minimal event's "Server error", "Client error", "No HTTP response" and "Database error" stay proven by `src/test/munit/event-test-suite.xml` and `ErrorEventTest`.
-- [ ] 2.2 The warning at deployment. Tests: `src/it/logger-wrong-file` ("Wrong file"), `src/it/no-table/verify.groovy` ("No logger").
+- [ ] 2.1 `loggerWritesEvent`, `answersHttp` and `firstHandling`; unit tests in a new `ErrorHandlingTest`: "Result in a private flow and its caller", "No HTTP source", "First handling unknown", "Handling breaks with the logger", and no event with the flag set. The minimal event's "Server error", "Client error", "No HTTP response" and "Database error" stay proven by `src/test/munit/event-test-suite.xml` and `ErrorEventTest`.
+- [ ] 2.2 The warning at deployment. Tests: `src/it/logger-wrong-file` ("Wrong file"), `src/it/no-table/verify.groovy` ("No logger"), `src/it/logger-flag-without-logger` ("Flag without the logger").
 - [ ] 2.3 `tenavu/errors-with-logger.xml`, and the setup project that builds the pinned logger; verify: `mvn clean verify -Pintegration`.
 
 ## 3. Tests with the logger (`mvn clean verify -Pintegration`)

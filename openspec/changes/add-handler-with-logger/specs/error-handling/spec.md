@@ -18,13 +18,24 @@ The plugin SHALL ship `tenavu/errors-with-logger.xml`, with the same global name
 ### Requirement: Result of handle
 Besides `status`, `body` and `headers`, the result of `tenavu-errors:handle` SHALL hold `answersHttp`, true when the execution came in through an HTTP source (section 3's flow that answers over HTTP), and `firstHandling`, true when this handling is the one that writes the failure's event under "One event for each failure".
 
-#### Scenario: Private flow and caller
+#### Scenario: Result in a private flow and its caller
 - **WHEN** a failure in a private flow of an HTTP listener is handled there and in the caller
 - **THEN** both results have `answersHttp` true, and only the first has `firstHandling` true
 
 #### Scenario: No HTTP source
 - **WHEN** the flow was started by a scheduler
 - **THEN** `answersHttp` is false
+
+#### Scenario: First handling unknown
+- **WHEN** the decision, or what identifies the failure, cannot be read (a fault injected in a unit test) with `loggerWritesEvent` true
+- **THEN** `firstHandling` is true
+
+### Requirement: When first handling cannot be known
+When what identifies the failure cannot be read or remembered, `firstHandling` SHALL be true: a second event is better than none. A failed decision (500 `internal`) follows the same rules as any other.
+
+#### Scenario: Handling breaks with the logger
+- **WHEN** deciding throws with `loggerWritesEvent` true
+- **THEN** the result is 500 `internal` with `firstHandling` true
 
 ### Requirement: Warning for the file without the logger
 When the application has `tenavu-logger` and a configuration has `loggerWritesEvent` false, the default, the connector SHALL write one warning at deployment that names `tenavu/errors-with-logger.xml`. The application SHALL still deploy.
@@ -36,3 +47,10 @@ When the application has `tenavu-logger` and a configuration has `loggerWritesEv
 #### Scenario: No logger
 - **WHEN** an application without `tenavu-logger` imports `tenavu/errors.xml`
 - **THEN** the log holds no such warning
+
+### Requirement: Warning for the flag without the logger
+`loggerWritesEvent` SHALL be a fixed `true` or `false`, with no expression. When it is true and the application has no `tenavu-logger`, the connector SHALL write one warning at deployment saying that no `error` event will be written. The application SHALL still deploy.
+
+#### Scenario: Flag without the logger
+- **WHEN** an application without `tenavu-logger` declares its own configuration with `loggerWritesEvent="true"`
+- **THEN** it deploys and the log holds that warning once

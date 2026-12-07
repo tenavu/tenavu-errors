@@ -13,7 +13,8 @@ says; `firstHandling` says which handling writes, not whether the logger did.
 whichever file is imported.
 
 **The call.** The three variables are set first. The call is in a `try` with
-`on-error-continue logException="false"` and a fixed warning, so a failing call cannot become a new
+`on-error-continue logException="false"` whose core `logger` (level `WARN`, category
+`com.tenavu.errors`) writes `tenavu-errors: the error event could not be handed to tenavu-logger`, so a failing call cannot become a new
 error that changes the answer. `level` and `error` of the logger are left at their defaults:
 
 ```xml

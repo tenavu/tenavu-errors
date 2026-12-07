@@ -16,7 +16,7 @@ With `loggerWritesEvent` true the connector SHALL write no event. `tenavu/errors
 - **THEN** the one event is `WARN`
 
 #### Scenario: No HTTP response with the logger
-- **WHEN** the failure is in a flow with no HTTP source
+- **WHEN** the failure is in a flow with no HTTP source that has `vars.httpStatus` set
 - **THEN** the one event has no `http.response.status_code`
 
 #### Scenario: Database error with the logger
@@ -31,8 +31,8 @@ With `loggerWritesEvent` true the connector SHALL write no event. `tenavu/errors
 A failure of the logger's call SHALL NOT change the answer or the propagated error. The handler SHALL write one warning with fixed text, with nothing of either error.
 
 #### Scenario: Logger fails
-- **WHEN** the call to the logger raises an error (mocked) while a 404 is handled
-- **THEN** the caller gets the 404 problem and the log holds the warning
+- **WHEN** the call to the logger raises an error (mocked) while a 404 raised in a private flow is handled
+- **THEN** the caller gets the 404 problem, the logger is called once, and the log holds the warning, with nothing of either error
 
 ## MODIFIED Requirements
 
