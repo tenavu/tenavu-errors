@@ -55,7 +55,20 @@ final class Decision {
     if (failure.isComposite()) {
       return composite(failure);
     }
-    return single(failure, table.row(failure.namespace(), failure.identifier(), failure.status()));
+    return single(failure, row(failure));
+  }
+
+  /** The row that decides a failure. It reads no body: nothing a called system sent changes it. */
+  private Row row(Failure failure) {
+    if (failure.isRetry()) {
+      Row named = table.typeRow(failure.namespace(), failure.identifier());
+      return named != null ? named : row(failure.suppressed().get(0));
+    }
+    if (failure.isComposite()) {
+      Row named = table.typeRow(failure.namespace(), failure.identifier());
+      return named != null ? named : fromChildren(failure);
+    }
+    return table.row(failure.namespace(), failure.identifier(), failure.status());
   }
 
   /** The answer when the decision itself fails: 500 internal, whatever the tables say. */
@@ -86,7 +99,8 @@ final class Decision {
     Integer received = failure.status();
     boolean retryAfter = received != null && (received == 429 || received == 503)
         && (row.status() == 429 || row.status() == 503);
-    return new Answer(row.status(), problem, retryAfter ? failure.retryAfter() : null, row);
+    return new Answer(row.status(), problem,
+        retryAfter && RetryAfter.isValid(failure.retryAfter()) ? failure.retryAfter() : null, row);
   }
 
   /** Members of a trusted problem; each only when present and valid. */
@@ -131,10 +145,9 @@ final class Decision {
   }
 
   private Answer composite(Failure failure) {
-    Row named = table.typeRow(failure.namespace(), failure.identifier());
     List<Map<String, Object>> causes = new ArrayList<>();
     int omitted = causes(failure, causes);
-    Row row = named != null ? named : fromChildren(failure);
+    Row row = row(failure);
     Map<String, Object> problem = problem(row);
     if (!causes.isEmpty()) {
       problem.put(CAUSES, causes);
@@ -150,7 +163,7 @@ final class Decision {
     Row common = null;
     boolean oneRow = true;
     for (Failure.Route route : failure.children()) {
-      Row row = decide(route.failure()).row();
+      Row row = row(route.failure());
       if (common == null) {
         common = row;
       } else if (row.status() != common.status()) {

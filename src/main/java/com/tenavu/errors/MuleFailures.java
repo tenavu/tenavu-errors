@@ -87,27 +87,36 @@ final class MuleFailures {
         raised ? error.getDescription() : null, suppressed, children);
   }
 
-  private record Route(int index, Error error) {
+  record Route(int index, Error error) {
   }
 
-  /** The keys of the composite result's failures are the route indexes; without them, the order. */
   private static List<Route> routes(Error error) {
-    List<Route> routes = new ArrayList<>();
     Message message = error.getErrorMessage();
     Object result = message == null ? null : message.getPayload().getValue();
-    if (getter(result, "getFailures") instanceof Map<?, ?> failures) {
-      failures.forEach((key, value) -> {
-        if (value instanceof Error child) {
-          routes.add(new Route(Integer.parseInt(String.valueOf(key)), child));
-        }
-      });
-      routes.sort(Comparator.comparingInt(Route::index));
-    }
+    List<Route> routes = getter(result, "getFailures") instanceof Map<?, ?> failures
+        ? routes(failures)
+        : new ArrayList<>();
     if (routes.isEmpty()) {
       for (Error child : error.getChildErrors()) {
         routes.add(new Route(routes.size(), child));
       }
     }
+    return routes;
+  }
+
+  /**
+   * The keys of the composite result's failures are the route indexes. When a key is not a number
+   * the keys are left aside: the children keep the order they have, numbered by position.
+   */
+  static List<Route> routes(Map<?, ?> failures) {
+    List<Route> routes = new ArrayList<>();
+    boolean numbered = failures.keySet().stream().allMatch(key -> String.valueOf(key).matches("[0-9]{1,9}"));
+    failures.forEach((key, value) -> {
+      if (value instanceof Error child) {
+        routes.add(new Route(numbered ? Integer.parseInt(String.valueOf(key)) : routes.size(), child));
+      }
+    });
+    routes.sort(Comparator.comparingInt(Route::index));
     return routes;
   }
 
@@ -183,8 +192,8 @@ final class MuleFailures {
       if (entry.getKey() instanceof String key && key.equalsIgnoreCase(name)) {
         Object value = headers instanceof MultiMap<?, ?> ? ((Map<?, ?>) headers).get(key) : entry.getValue();
         String text = value == null ? "" : value.toString();
-        // Nothing that could add a header line of its own.
-        return text.isEmpty() || text.chars().anyMatch(c -> c < ' ' && c != '\t') ? null : text;
+        // The decision passes on only a well-formed value (RetryAfter).
+        return text;
       }
     }
     return null;

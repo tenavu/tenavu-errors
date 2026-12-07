@@ -39,7 +39,7 @@ A `MULE:COMPOSITE_ROUTING` failure SHALL be decided from its children at any dep
 - **THEN** `causes` has 20 and `causes_omitted` is 5
 
 ### Requirement: Retry-After
-`Retry-After` of a received 429 or 503 SHALL be sent whenever the answer is 429 or 503, whatever row decided and whether or not the called system is trusted (section 3). A composite sends none.
+`Retry-After` of a received 429 or 503 SHALL be sent whenever the answer is 429 or 503, whatever row decided and whether or not the called system is trusted (section 3). Only delta-seconds (1 to 10 digits) or a valid HTTP-date is sent; any other value is dropped. A composite sends none.
 
 #### Scenario: Retry-After
 - **WHEN** a called system answers 429 with `Retry-After: 30`
@@ -47,6 +47,10 @@ A `MULE:COMPOSITE_ROUTING` failure SHALL be decided from its children at any dep
 
 #### Scenario: Composite
 - **WHEN** two routes get 503 with different `Retry-After` values
+- **THEN** the caller gets 503 without `Retry-After`
+
+#### Scenario: Malformed Retry-After
+- **WHEN** a called system answers 503 with `Retry-After: soon`
 - **THEN** the caller gets 503 without `Retry-After`
 
 #### Scenario: Other status
