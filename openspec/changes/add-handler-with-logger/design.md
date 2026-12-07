@@ -23,11 +23,9 @@ error that changes the answer. `level` and `error` of the logger are left at the
     status="#[if (vars.tenavuErrorResult.answersHttp) vars.tenavuErrorResult.status else null]"/>
 ```
 
-**The logger in the tests.** It is not published (ADR-009). One invoker setup project, run before
-the others, clones the public repository at the full commit `5dc707f2a867416aaff9541ab6c1deefe8a41742`,
-sets its version to `0.0.0-5dc707f` (so no logger SNAPSHOT built by hand is replaced), and installs it
-without its tests, with this repository's `.mvn/settings.xml` as user and global settings (public
-repositories, no credential). No workflow change, and the same command locally and in CI. Rejected:
-expecting a local `mvn install` (CI would fail), and a CI step (changes `tenavu/.github`). These
-applications run with `-Pintegration` only, not on every pull request: the pull request records the
-local run and a manual run of the integration job on the branch.
+**Where it is tested.** This repository keeps JUnit and its MUnit application, which has no
+logger; it gets no new application in `src/it` and no build of the logger (owner's decision,
+2026-12-07: whole-application tests live in a separate project). Here: the Java rules in JUnit, a
+JUnit test that reads both shipped files, and in MUnit the two warnings that need no logger. The
+scenarios that need the logger run in `tenavu/tenavu-tests`, which builds both connectors from
+pinned commits, on demand; it blocks no pull request or tag.
