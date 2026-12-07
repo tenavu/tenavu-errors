@@ -27,7 +27,7 @@ connector's minimal event: no real message, no causes, no called system's body (
 ## Implicit requirements
 
 - **Errors and invalid input:** handling never fails, as today. Importing the new file without the
-  logger stops the deployment by the runtime's own XML validation; both files imported stop it by
+  logger stops the build and the deployment by the runtime's own XML validation; both files imported stop it by
   duplicate global names. A failing call to the logger does not change the answer (requirement).
 - **Limits:** `n/a`: the logger owns the size limit of its event; the memory of handled failures
   is unchanged.

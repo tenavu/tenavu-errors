@@ -13,7 +13,7 @@ The plugin SHALL ship `tenavu/errors-with-logger.xml`, with the same global name
 
 #### Scenario: Without the logger
 - **WHEN** an application without `tenavu-logger` imports the file
-- **THEN** the deployment fails and the log names `tenavu-logger`
+- **THEN** it does not build or deploy, and the log names `tenavu-logger`
 
 ### Requirement: Result of handle
 Besides `status`, `body` and `headers`, the result of `tenavu-errors:handle` SHALL hold `answersHttp`, true when the execution came in through an HTTP source (section 3's flow that answers over HTTP), and `firstHandling`, true when this handling is the one that writes the failure's event under "One event for each failure".

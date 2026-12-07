@@ -1,12 +1,12 @@
 # error-event Specification
 
 ## Purpose
-The `error` log event tenavu-errors writes for a handled failure when no logger writes it.
+The one `error` log event of a handled failure: the minimal one tenavu-errors writes, or the one it has tenavu-logger write.
 
 ## Requirements
 
 ### Requirement: Minimal event
-For a handled failure the connector SHALL write the minimal event of section 3, "In the log", as one line of JSON to `tenavu.logger.error`, with the severity of that section and `body` `Error handled`, valid against `schemas/log-event.schema.json`. It SHALL carry no description, causes, upstream body or stack trace.
+For a handled failure, unless `loggerWritesEvent` is true, the connector SHALL write the minimal event of section 3, "In the log", as one line of JSON to `tenavu.logger.error`, with the severity of that section and `body` `Error handled`, valid against `schemas/log-event.schema.json`. It SHALL carry no description, causes, upstream body or stack trace.
 
 #### Scenario: Server error
 - **WHEN** a request fails with 502 after an upstream 500
@@ -64,3 +64,37 @@ A failure handled in a referenced flow and again in its callers SHALL be written
 #### Scenario: Concurrent failures
 - **WHEN** 50 requests fail at the same time with the same type and correlation id
 - **THEN** there are 50 events
+
+### Requirement: Event written by the logger
+With `loggerWritesEvent` true the connector SHALL write no event. `tenavu/errors-with-logger.xml` SHALL call `tenavu-logger:log`, only when `firstHandling` is true, with `tracePoint` `error`, message `Error handled`, `problem` the answered body and `status` the answered status when `answersHttp` is true, otherwise null. Each failure then has one `error` event, the logger's, as section 3, "In the log", says.
+
+#### Scenario: One event with the problem
+- **WHEN** a request fails with a `raise-error` of the application, in a private flow
+- **THEN** there is exactly one `error` event, with `tenavu.problem.type`, `exception.message` and `http.response.status_code`, and none from the minimal event
+
+#### Scenario: Called system's error
+- **WHEN** a called system answers 500 with a JSON body
+- **THEN** the one event is `ERROR` and has `tenavu.upstream.body`
+
+#### Scenario: Client error with the logger
+- **WHEN** a request fails with 404
+- **THEN** the one event is `WARN`
+
+#### Scenario: No HTTP response with the logger
+- **WHEN** the failure is in a flow with no HTTP source that has `vars.httpStatus` set
+- **THEN** the one event has no `http.response.status_code`
+
+#### Scenario: Database error with the logger
+- **WHEN** a database call with a syntax error is handled
+- **THEN** the one event has no `exception.message` and no log line holds the statement
+
+#### Scenario: Retries and composite
+- **WHEN** `until-successful` with 2 retries calls a failing private flow, and in another request two `scatter-gather` routes fail in private flows
+- **THEN** each gives 3 events, as with the minimal event
+
+### Requirement: A failing logger call
+A failure of the logger's call SHALL NOT change the answer or the propagated error. The handler SHALL write one warning with fixed text, with nothing of either error.
+
+#### Scenario: Logger fails
+- **WHEN** the call to the logger raises an error (mocked) while a 404 raised in a private flow is handled
+- **THEN** the caller gets the 404 problem, the logger is called once, and the log holds the warning, with nothing of either error

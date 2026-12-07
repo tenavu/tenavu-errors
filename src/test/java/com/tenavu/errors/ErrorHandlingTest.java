@@ -64,6 +64,7 @@ class ErrorHandlingTest {
     }, events, new RecordingLogger(false), true);
     ErrorHandling.Result result = handle(broken, ErrorHandlingTest::origin, true);
     assertEquals(500, result.status());
+    assertTrue(result.body().contains("urn:tenavu:problem:internal"));
     assertTrue(result.firstHandling());
     assertTrue(events.messages.isEmpty());
   }

@@ -46,7 +46,7 @@ file instead. Nothing else changes: the names and the variables are the same.
 ```
 
 The application declares the logger in its `pom.xml`; this plugin does not depend on it, and without
-it the application does not deploy. Importing `tenavu/errors.xml` with the logger present, or setting
+it the application does not build or deploy. Importing `tenavu/errors.xml` with the logger present, or setting
 `loggerWritesEvent="true"` without it, deploys with a warning.
 
 The logger then writes the one `error` event of each failure, with the problem, the real error
