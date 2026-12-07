@@ -76,9 +76,9 @@ Java 17. Public names fixed here: prefix `tenavu-errors`, `tenavu/errors.xml`, t
 5. **A trusted base that does not end in `/` or `:`** stops the deployment. Recommended: yes.
 6. **Variable names** `tenavuErrorStatus`, `tenavuErrorBody`, `tenavuErrorHeaders`,
    `tenavuErrorList`: they cannot change after publication.
-7. **An error type that looks like a secret** (`TOKEN:EXPIRED`): the data floor masks it and the
-   event schema requires a type. Recommended: write `MULE:UNKNOWN` and record it, with one line in
-   `tenavu-contract` before the build (a gap of the contract).
+7. **Two rules the contract does not have:** an invalid member of a lower problem is left out, and
+   a composite answered 503 sends no `Retry-After`. Recommended: accept, and add both lines to
+   `tenavu-contract` before the build (task 0.1).
 
 ## Documentation
 

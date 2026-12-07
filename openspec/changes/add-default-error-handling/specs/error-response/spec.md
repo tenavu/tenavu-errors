@@ -39,18 +39,22 @@ A `MULE:COMPOSITE_ROUTING` failure SHALL be decided from its children at any dep
 - **THEN** `causes` has 20 and `causes_omitted` is 5
 
 ### Requirement: Retry-After
-`Retry-After` of a received 429 or 503 SHALL be sent whenever the answer is 429 or 503, whatever row decided and whether or not the called system is trusted (section 3).
+`Retry-After` of a received 429 or 503 SHALL be sent whenever the answer is 429 or 503, whatever row decided and whether or not the called system is trusted (section 3). A composite sends none.
 
 #### Scenario: Retry-After
 - **WHEN** a called system answers 429 with `Retry-After: 30`
 - **THEN** the caller gets 503 with `Retry-After: 30`
+
+#### Scenario: Composite
+- **WHEN** two routes get 503 with different `Retry-After` values
+- **THEN** the caller gets 503 without `Retry-After`
 
 #### Scenario: Other status
 - **WHEN** an application row answers that 429 with 500
 - **THEN** there is no `Retry-After`
 
 ### Requirement: Passed-up problems
-Members of a called system's problem SHALL pass up only as section 3 says: from a trusted base, whole when the status does not change, `code` and `origin` alone when it does, nothing after 401, 403 or 407. A lower problem that is not valid against `schemas/problem.schema.json` passes nothing up. Every response SHALL be valid against that schema.
+Members of a called system's problem SHALL pass up only as section 3 says: from a trusted base, whole when the status does not change, `code` and `origin` alone when it does, nothing after 401, 403 or 407. A member that would pass up and is not valid against its definition in `schemas/problem.schema.json` is left out, and the table's value applies where the response needs one. Other members the lower body lacks do not matter. Every response SHALL be valid against that schema.
 
 #### Scenario: Trusted problem
 - **WHEN** a called system answers 409 with a problem whose type is under a trusted base
@@ -60,9 +64,9 @@ Members of a called system's problem SHALL pass up only as section 3 says: from 
 - **WHEN** the same problem comes from a base that is not listed
 - **THEN** nothing of its body is in the response
 
-#### Scenario: Invalid lower problem
+#### Scenario: Invalid lower member
 - **WHEN** a trusted 409 problem has 25 `causes`
-- **THEN** the answer is the table's 409 and holds nothing of that body
+- **THEN** the answer has no `causes` and the other members of that problem
 
 ### Requirement: Nothing else of the error reaches the response
 The response SHALL hold no description, stack trace or upstream body, except as section 3 allows: a trusted problem, and the description of the application's own `raise-error`, on which the floor detectors of section 2 run. Each string case of `vectors/masking/floor.json` that depends only on floor detectors SHALL give its expected text when run as that message.

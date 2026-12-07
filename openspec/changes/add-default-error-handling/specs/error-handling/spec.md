@@ -9,7 +9,7 @@ The plugin SHALL ship `tenavu/errors.xml`, with the global error handler `tenavu
 
 #### Scenario: Default handler
 - **WHEN** an application imports the file, names `tenavu-errors` as default handler and a flow with no handler fails
-- **THEN** the failure is handled by tenavu-errors
+- **THEN** the three variables are set and one `error` event is written
 
 #### Scenario: Next to the application's own configuration
 - **WHEN** the application also declares its own `<configuration>` with other attributes and the same `defaultErrorHandler-ref`
@@ -30,8 +30,15 @@ The handler SHALL propagate the error and set `vars.tenavuErrorStatus` (a number
 - **WHEN** a database call with a syntax error is handled
 - **THEN** no log line holds the statement
 
+### Requirement: Documented listener block
+The README's `http:error-response` SHALL fall back, when the variables are unset, to 500 and a fixed `urn:tenavu:problem:internal` problem with the `correlationId`, never to the runtime's default body.
+
+#### Scenario: Unset variables
+- **WHEN** a flow's own `on-error-propagate`, without tenavu-errors, handles a failure behind that block
+- **THEN** the caller gets 500 with the fixed problem and no description
+
 ### Requirement: What the application may pass
-When `vars.tenavuErrorList` is set, the problem's `errors` SHALL be its items, each a `detail` with `pointer`, `parameter` or `header`; other members of an item are left out, and an item with no text `detail` is left out. `errors` passed up from a trusted problem win over the application's list. Nothing else of the application's variables is read.
+When `vars.tenavuErrorList` is set, the problem's `errors` SHALL be its items, each with a text `detail` and, optionally, a text `pointer`, `parameter` or `header`. Other members, and those that are not text, are left out; so is an item with no `detail`; a list left empty gives no `errors`. `errors` passed up from a trusted problem win over the application's list. Nothing else of the application's variables is read.
 
 #### Scenario: Errors given
 - **WHEN** a flow sets `tenavuErrorList` to one item with `detail` and `pointer` and raises an error
@@ -41,12 +48,16 @@ When `vars.tenavuErrorList` is set, the problem's `errors` SHALL be its items, e
 - **WHEN** `tenavuErrorList` is a string or an empty list
 - **THEN** the problem has no `errors` and the failure is still answered
 
+#### Scenario: Mixed items
+- **WHEN** the list has `{detail: a}`, `{detail: b, pointer: 5}` and `{pointer: /x}`
+- **THEN** `errors` is `{detail: a}` and `{detail: b}`
+
 #### Scenario: Passed-up errors win
 - **WHEN** the list is set and the call fails with a trusted problem, same status, that has `errors`
 - **THEN** the problem's `errors` are those of the called system
 
 ### Requirement: Properties and tables checked at deployment
-`tenavu/errors.yaml` is optional. The deployment SHALL stop, naming the property or file, for: no `tenavu.environment.name`; a wrong `tenavu.api.layer`; a `tenavu.errors.type_base` that is set and is not a URI; a trusted base (list split on commas, spaces and empty entries ignored) not ending in `/` or `:`; or, under section 3, a named catalog that is missing, a cycle, an invalid table or conflicting slugs.
+`tenavu/errors.yaml` is optional. The deployment SHALL stop, naming the property or file, for: no `tenavu.environment.name`; a wrong `tenavu.api.layer`; a `tenavu.errors.type_base` that is set and is not an absolute URI; a trusted base (list split on commas, spaces and empty entries ignored) not ending in `/` or `:`; or, under section 3, a named catalog that is missing, a cycle, an invalid table or conflicting slugs.
 
 #### Scenario: Invalid table
 - **WHEN** `tenavu/errors.yaml` has a row with status 408
@@ -69,7 +80,7 @@ A called system's body that cannot be read passes nothing up, and the table stil
 
 #### Scenario: Handling breaks
 - **WHEN** deciding the response throws (a fault injected in a unit test)
-- **THEN** the answer is 500 `internal` with no exception text
+- **THEN** the answer is 500 `internal`, one event has that problem type, and one warning is written; none holds any part of the exception's message
 
 #### Scenario: Unreadable body
 - **WHEN** the body of an upstream 404 cannot be read

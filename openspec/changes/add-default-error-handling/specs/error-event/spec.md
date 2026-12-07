@@ -24,21 +24,21 @@ For a handled failure the connector SHALL write the minimal event of section 3, 
 - **THEN** no part of the event holds that value or the statement
 
 ### Requirement: Envelope of the minimal event
-Beyond section 3's fields the event SHALL hold only `timestamp`, severity, `body`, `service.name`, `service.version` and `tenavu.api.layer` when set, `deployment.environment.name`, `tenavu.contract.version`, `tenavu.correlation_id` and `tenavu.trace_point`.
+Beyond section 3's fields the event SHALL hold only `timestamp`, severity, `body`, `service.name`, `service.version` and `tenavu.api.layer` when set, `deployment.environment.name`, `tenavu.contract.version`, `tenavu.correlation_id`, `tenavu.trace_point`, and `tenavu.masked_fields` when something was masked.
 
 #### Scenario: Nothing else
 - **WHEN** a failure inside a referenced flow is handled and no version or layer property is set
 - **THEN** the event has neither of them and no `tenavu.flow.name`
 
 ### Requirement: Event masking
-The floor and the neutral detectors SHALL run on the event's attributes as section 2 says for values outside `content` and `payload`, with the cases of `vectors/masking/attributes.json` that need no policy. `error.type`, which the schema requires, is written `MULE:UNKNOWN` when masking would change it. A masked key is recorded in `tenavu.masked_fields`.
+The floor and the neutral detectors SHALL run on the event's attributes as section 2 says for values outside `content` and `payload`, with the cases of `vectors/masking/attributes.json` that need no policy. An `error.type` that masking would change is left out. A masked or left out key is recorded in `tenavu.masked_fields`.
 
 #### Scenario: Error type that looks like a secret
 - **WHEN** the failure's type is `TOKEN:EXPIRED`
-- **THEN** the event is valid against the schema, has `error.type` `MULE:UNKNOWN` and records `error.type`
+- **THEN** the event is valid against the schema, has no `error.type` and records `error.type` in `tenavu.masked_fields`
 
 ### Requirement: One event for each failure
-A failure handled in a referenced flow and again in its callers SHALL be written once, as first handled; the response is decided at each handling. Each retry attempt handled is a failure of its own, and the `RETRY_EXHAUSTED` that wraps a written one writes none. A composite writes its own event besides those of its routes. The memory of handled failures SHALL be bounded.
+A failure handled in a referenced flow and again in its callers SHALL be written once, as first handled; the response is decided at each handling. Each retry attempt handled is a failure of its own, and the `RETRY_EXHAUSTED` that wraps a written one writes none. A composite writes its own event besides those of its routes. It remembers at most 10000 handled failures, dropping the eldest; a later handling of a dropped one writes again.
 
 #### Scenario: Private flow and caller
 - **WHEN** a private flow fails and the default handler runs there and in the caller
@@ -55,6 +55,10 @@ A failure handled in a referenced flow and again in its callers SHALL be written
 #### Scenario: APIkit
 - **WHEN** an implementation flow and the main flow have no handler and the request fails
 - **THEN** there is one event
+
+#### Scenario: Memory full
+- **WHEN** 10001 failures are remembered and the first is handled again
+- **THEN** it is written again
 
 #### Scenario: Concurrent failures
 - **WHEN** 50 requests fail at the same time with the same type and correlation id
