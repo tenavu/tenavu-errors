@@ -14,7 +14,7 @@ change of the repository (SW-332); the spike SW-365 showed what the runtime allo
   `Retry-After`, and the application's own `raise-error` message.
 - The minimal `error` event of section 3, one for each failure.
 - The conformance vectors of `tenavu-contract` for errors and for the data floor run in this
-  repository, from commit `0b4cb8c`.
+  repository, from commit `c260d13`.
 - The build and CI of the repository.
 
 ## Out of Scope

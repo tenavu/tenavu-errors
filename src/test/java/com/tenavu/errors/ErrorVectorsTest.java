@@ -28,23 +28,6 @@ import org.slf4j.event.Level;
 class ErrorVectorsTest {
 
   private static final String BASE = "https://api.acme.com/problems/";
-  /** The two cases tenavu-contract 8d04537 adds; here until the pin moves past its merge. */
-  private static final List<String> NEW_CASES = List.of("""
-      {"id": "composite-no-retry-after", "input": {"error_type": "MULE:COMPOSITE_ROUTING", "children": [
-        {"error_type": "HTTP:SERVICE_UNAVAILABLE", "response_status": 503, "response_headers": {"Retry-After": "10"}},
-        {"error_type": "HTTP:SERVICE_UNAVAILABLE", "response_status": 503, "response_headers": {"Retry-After": "60"}}]},
-       "expected": {"status": 503, "slug": "upstream-unavailable", "retry_after": null}}""", """
-      {"id": "retry-after-malformed", "input": {"error_type": "HTTP:SERVICE_UNAVAILABLE",
-        "response_status": 503, "response_headers": {"Retry-After": "soon"}},
-       "expected": {"status": 503, "slug": "upstream-unavailable", "retry_after": null}}""", """
-      {"id": "passup-invalid-member",
-       "config": {"type_base": "https://api.acme.com/problems/", "trusted_type_bases": ["https://api.acme.com/problems/"]},
-       "input": {"error_type": "HTTP:NOT_FOUND", "response_status": 404, "response_problem": {
-         "type": "https://api.acme.com/problems/order-not-found", "title": "Order not found", "code": 42,
-         "origin": "orders-sys-api"}},
-       "expected": {"status": 404, "slug": "not-found", "type": "https://api.acme.com/problems/order-not-found",
-         "body_from_below": true, "code": null, "origin": "orders-sys-api"}}""");
-
   @TempDir
   Path directory;
 
@@ -76,8 +59,7 @@ class ErrorVectorsTest {
   Stream<DynamicTest> vectors() {
     List<JsonNode> cases = new ArrayList<>(Contract.cases("errors/default-table.json"));
     cases.addAll(Contract.cases("errors/override-and-passup.json"));
-    assertTrue(cases.size() >= 55, "vectors found: " + cases.size());
-    NEW_CASES.forEach(added -> cases.add(Contract.json(added)));
+    assertTrue(cases.size() >= 63, "vectors found: " + cases.size());
     return cases.stream().map(vector -> DynamicTest.dynamicTest(vector.get("id").asText(), () -> check(vector)));
   }
 

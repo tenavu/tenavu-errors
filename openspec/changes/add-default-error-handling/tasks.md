@@ -1,6 +1,6 @@
 ## 0. Contract
 
-- [ ] 0.1 A pull request in `tenavu-contract` for the two rules of the proposal's question 7, and move the pin to its commit. Verify: `scripts/check.py` there.
+- [x] 0.1 A pull request in `tenavu-contract` for the two rules of the proposal's question 7, and move the pin to its commit. Verify: `scripts/check.py` there.
 
 ## 1. Probe the runtime (throwaway, Mule CE)
 
@@ -8,7 +8,7 @@
 
 ## 2. Build
 
-- [x] 2.1 `pom.xml` (extension, `-parameters`, `.mvn/settings.xml` without servers), `mise.toml`, contract files pinned at `0b4cb8c` with the check script of `tenavu-logger`. Verify: `mvn clean verify`; `scripts/contract-files.sh check <checkout>`.
+- [x] 2.1 `pom.xml` (extension, `-parameters`, `.mvn/settings.xml` without servers), `mise.toml`, contract files pinned at `c260d13` with the check script of `tenavu-logger`. Verify: `mvn clean verify`; `scripts/contract-files.sh check <checkout>`.
 - [ ] 2.2 `.github/workflows/ci.yml` from the reusable workflows of `tenavu/.github` (the approver pushes it: the agent's token has no `workflow` scope). Verify: CI green on the pull request.
 
 ## 3. Response (`error-response`)
