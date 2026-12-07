@@ -1,0 +1,289 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  What an application gets from tenavu/errors.xml (specs/error-handling): the default handler,
+  the stand-alone on-error, the variables behind the README's listener block, and no log block of
+  the runtime's own.
+-->
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+      xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:db="http://www.mulesoft.org/schema/mule/db"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+        http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
+
+  <munit:config name="handler-test-suite.xml"/>
+
+  <flow name="no-handler">
+    <raise-error type="APP:BROKEN" description="secret-description-marker"/>
+  </flow>
+
+  <flow name="own-handler">
+    <choice>
+      <when expression="#[vars.raise == 'ORDERS:NOT_FOUND']">
+        <raise-error type="ORDERS:NOT_FOUND"/>
+      </when>
+      <otherwise>
+        <raise-error type="APP:OTHER"/>
+      </otherwise>
+    </choice>
+    <error-handler>
+      <on-error-continue type="ORDERS:NOT_FOUND">
+        <set-variable variableName="handledByFlow" value="#[true]"/>
+      </on-error-continue>
+      <on-error ref="tenavu-errors-on-error"/>
+    </error-handler>
+  </flow>
+
+  <flow name="bad-sql">
+    <db:select config-ref="h2">
+      <db:sql>SELECT broken_statement_marker FROM</db:sql>
+    </db:select>
+  </flow>
+
+  <flow name="private">
+    <http:listener config-ref="in" path="/private">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <flow-ref name="bad-sql"/>
+  </flow>
+
+  <flow name="unset">
+    <http:listener config-ref="in" path="/unset">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <raise-error type="APP:BROKEN" description="secret-description-marker"/>
+    <error-handler>
+      <on-error-propagate logException="false">
+        <logger level="DEBUG" message="handled by the flow"/>
+      </on-error-propagate>
+    </error-handler>
+  </flow>
+
+  <flow name="listed">
+    <http:listener config-ref="in" path="/listed">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <set-variable variableName="tenavuErrorList" value="#[
+      if (attributes.queryParams.shape == 'string') 'wrong'
+      else if (attributes.queryParams.shape == 'empty') []
+      else if (attributes.queryParams.shape == 'mixed') [{detail: 'a'}, {detail: 'b', pointer: 5}, {pointer: '/x'}]
+      else if (attributes.queryParams.shape == 'json') (read('[{&quot;detail&quot;: &quot;from json&quot;}]', 'application/json'))
+      else [{detail: 'Quantity is required', pointer: '/quantity'}]]"/>
+    <raise-error type="APP:BROKEN"/>
+  </flow>
+
+  <munit:test name="Default handler">
+    <munit:execution>
+      <try>
+        <flow-ref name="no-handler"/>
+        <error-handler>
+          <on-error-continue logException="false">
+            <set-variable variableName="caught" value="#[error.errorType.namespace ++ ':' ++ error.errorType.identifier]"/>
+          </on-error-continue>
+        </error-handler>
+      </try>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[vars.caught]" expected="#['APP:BROKEN']"/>
+      <munit-tools:assert-equals actual="#[vars.tenavuErrorStatus]" expected="#[500]"/>
+      <munit-tools:assert-equals actual="#[vars.tenavuErrorBody.&quot;type&quot;]" expected="#['urn:tenavu:problem:internal']"/>
+      <munit-tools:assert-equals actual="#[output application/java --- vars.tenavuErrorBody.correlationId == correlationId]" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[output application/java --- vars.tenavuErrorBody.^mimeType startsWith &quot;application/problem+json&quot;]" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[vars.tenavuErrorHeaders]" expected="#[{}]"/>
+      <munit-tools:assert-equals actual="#[isEmpty(vars.tenavuErrorResult)]" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[sizeOf((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;no-handler/processors/0&quot;'))]" expected="#[1]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Last item of a flow's handler">
+    <munit:execution>
+      <set-variable variableName="raise" value="APP:OTHER"/>
+      <try>
+        <flow-ref name="own-handler"/>
+        <error-handler>
+          <on-error-continue logException="false">
+            <set-variable variableName="caught" value="#[error.errorType.namespace ++ ':' ++ error.errorType.identifier]"/>
+          </on-error-continue>
+        </error-handler>
+      </try>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[vars.caught]" expected="#['APP:OTHER']"/>
+      <munit-tools:assert-equals actual="#[vars.tenavuErrorStatus]" expected="#[500]"/>
+      <munit-tools:assert-equals actual="#[vars.handledByFlow default false]" expected="#[false]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Last item of a flow's handler: the flow's own case stays the flow's">
+    <munit:execution>
+      <set-variable variableName="raise" value="ORDERS:NOT_FOUND"/>
+      <try>
+        <flow-ref name="own-handler"/>
+        <error-handler>
+          <on-error-continue logException="false">
+            <set-variable variableName="caught" value="#[error.errorType.namespace ++ ':' ++ error.errorType.identifier]"/>
+          </on-error-continue>
+        </error-handler>
+      </try>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[vars.handledByFlow]" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[vars.tenavuErrorStatus default &quot;unset&quot;]" expected="#[&quot;unset&quot;]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Listener response">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="private"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/private" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "h-private"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[500]"/>
+      <munit-tools:assert-equals actual="#[attributes.headers.'content-type' startsWith 'application/problem+json']" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[payload.&quot;type&quot;]" expected="#['urn:tenavu:problem:internal']"/>
+      <munit-tools:assert-equals actual="#[payload.correlationId]" expected="#['h-private']"/>
+      <munit-tools:assert-equals actual="#[write(payload, 'application/json') contains 'broken_statement']" expected="#[false]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Unset variables">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="unset"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/unset" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "h-unset"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[500]"/>
+      <munit-tools:assert-equals actual="#[attributes.headers.'content-type' startsWith 'application/problem+json']" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[payload.&quot;type&quot;]" expected="#['urn:tenavu:problem:internal']"/>
+      <munit-tools:assert-equals actual="#[payload.title]" expected="#['Internal error']"/>
+      <munit-tools:assert-equals actual="#[payload.correlationId]" expected="#['h-unset']"/>
+      <munit-tools:assert-equals actual="#[write(payload, 'application/json') contains 'marker']" expected="#[false]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Errors given">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listed"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/listed?shape=given" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "h-given"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[500]"/>
+      <munit-tools:assert-equals actual="#[sizeOf(payload.errors)]" expected="#[1]"/>
+      <munit-tools:assert-equals actual="#[payload.errors[0].detail]" expected="#['Quantity is required']"/>
+      <munit-tools:assert-equals actual="#[payload.errors[0].pointer]" expected="#['/quantity']"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Errors given: a list typed as JSON">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listed"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/listed?shape=json" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "h-json"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[500]"/>
+      <munit-tools:assert-equals actual="#[payload.errors.detail]" expected="#[['from json']]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Errors of another shape: a string">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listed"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/listed?shape=string" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "h-string"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[500]"/>
+      <munit-tools:assert-equals actual="#[payload.errors == null]" expected="#[true]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Errors of another shape: an empty list">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listed"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/listed?shape=empty" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "h-empty"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[500]"/>
+      <munit-tools:assert-equals actual="#[payload.errors == null]" expected="#[true]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Mixed items">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listed"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/listed?shape=mixed" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "h-mixed"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[500]"/>
+      <munit-tools:assert-equals actual="#[payload.errors.detail]" expected="#[['a','b']]"/>
+      <munit-tools:assert-equals actual="#[payload.errors[1].pointer == null]" expected="#[true]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="No runtime log block">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="private"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/private" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "h-sql"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[500]"/>
+      <munit-tools:assert-equals actual="#[(readUrl(&quot;file://&quot; ++ p('tenavu.test.log'), &quot;text/plain&quot;) as String) contains 'broken_statement_marker']" expected="#[false]"/>
+      <munit-tools:assert-equals actual="#[sizeOf((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;bad-sql/processors/0&quot;'))]" expected="#[1]"/>
+    </munit:validation>
+  </munit:test>
+
+</mule>

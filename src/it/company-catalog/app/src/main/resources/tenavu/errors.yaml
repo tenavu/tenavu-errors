@@ -1,0 +1,6 @@
+tenavu_errors: 1
+extends: [acme-errors]
+rows:
+  APP:OVERRIDDEN:
+    status: 422
+    slug: own-rejection

@@ -1,0 +1,425 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Real errors through a listener (specs/error-response): what the decision gets from the HTTP,
+  Database and APIkit errors and from the runtime's retries and composites. The backend is a
+  listener of this application.
+-->
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+      xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:db="http://www.mulesoft.org/schema/mule/db"
+      xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+        http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+        http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd">
+
+  <munit:config name="response-test-suite.xml"/>
+
+  <flow name="listen-called404">
+    <http:listener config-ref="in" path="/t/called404">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <flow-ref name="case-called404"/>
+  </flow>
+
+  <flow name="case-called404">
+    <http:request config-ref="out" method="GET" path="/backend/404"/>
+  </flow>
+
+  <flow name="listen-called401">
+    <http:listener config-ref="in" path="/t/called401">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <flow-ref name="case-called401"/>
+  </flow>
+
+  <flow name="case-called401">
+    <http:request config-ref="out" method="GET" path="/backend/401"/>
+  </flow>
+
+  <flow name="listen-retried">
+    <http:listener config-ref="in" path="/t/retried">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <flow-ref name="case-retried"/>
+  </flow>
+
+  <flow name="case-retried">
+    <until-successful maxRetries="1" millisBetweenRetries="10">
+      <http:request config-ref="out" method="GET" path="/backend/404"/>
+    </until-successful>
+  </flow>
+
+  <flow name="listen-scatter">
+    <http:listener config-ref="in" path="/t/scatter">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <flow-ref name="case-scatter"/>
+  </flow>
+
+  <flow name="case-scatter">
+    <scatter-gather>
+      <route><http:request config-ref="out" method="GET" path="/backend/404"/></route>
+      <route><set-payload value="ok"/></route>
+      <route><http:request config-ref="out" method="GET" path="/backend/404"/></route>
+    </scatter-gather>
+  </flow>
+
+  <flow name="listen-nested">
+    <http:listener config-ref="in" path="/t/nested">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <flow-ref name="case-nested"/>
+  </flow>
+
+  <flow name="case-nested">
+    <scatter-gather>
+      <route><http:request config-ref="out" method="GET" path="/backend/503"/></route>
+      <route>
+        <scatter-gather>
+          <route><set-payload value="ok"/></route>
+          <route><http:request config-ref="out" method="GET" path="/backend/503"/></route>
+        </scatter-gather>
+      </route>
+    </scatter-gather>
+  </flow>
+
+  <flow name="listen-many">
+    <http:listener config-ref="in" path="/t/many">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <flow-ref name="case-many"/>
+  </flow>
+
+  <flow name="case-many">
+    <parallel-foreach collection="#[1 to 25]">
+      <http:request config-ref="out" method="GET" path="/backend/404"/>
+    </parallel-foreach>
+  </flow>
+
+  <flow name="listen-limited">
+    <http:listener config-ref="in" path="/t/limited">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <flow-ref name="case-limited"/>
+  </flow>
+
+  <flow name="case-limited">
+    <http:request config-ref="out" method="GET" path="/backend/limited"/>
+  </flow>
+
+  <flow name="listen-problem">
+    <http:listener config-ref="in" path="/t/problem">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <flow-ref name="case-problem"/>
+  </flow>
+
+  <flow name="case-problem">
+    <http:request config-ref="out" method="GET" path="/backend/problem"/>
+  </flow>
+
+  <flow name="listen-garbled">
+    <http:listener config-ref="in" path="/t/garbled">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <flow-ref name="case-garbled"/>
+  </flow>
+
+  <flow name="case-garbled">
+    <http:request config-ref="out" method="GET" path="/backend/garbled"/>
+  </flow>
+
+  <flow name="listen-raised">
+    <http:listener config-ref="in" path="/t/raised">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <flow-ref name="case-raised"/>
+  </flow>
+
+  <flow name="case-raised">
+    <raise-error type="ORDERS:CLOSED" description="The order is closed"/>
+  </flow>
+
+  <flow name="listen-mapped">
+    <http:listener config-ref="in" path="/t/mapped">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <flow-ref name="case-mapped"/>
+  </flow>
+
+  <flow name="case-mapped">
+    <db:select config-ref="h2">
+      <error-mapping targetType="ORDERS:LOOKUP"/>
+      <db:sql>SELECT * FROM missing_table_marker</db:sql>
+    </db:select>
+  </flow>
+
+  <munit:test name="Called system: a 404 from below is 404 not-found">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-called404"/>
+      <munit:enable-flow-source value="backend"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/t/called404" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "r-404"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[404]"/>
+      <munit-tools:assert-equals actual="#[attributes.headers.'content-type' startsWith 'application/problem+json']" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[payload.&quot;type&quot;]" expected="#['urn:tenavu:problem:not-found']"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Called system: a 401 from below is 500 internal">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-called401"/>
+      <munit:enable-flow-source value="backend"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/t/called401" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "r-401"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[500]"/>
+      <munit-tools:assert-equals actual="#[attributes.headers.'content-type' startsWith 'application/problem+json']" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[payload.&quot;type&quot;]" expected="#['urn:tenavu:problem:internal']"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Retried error">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-retried"/>
+      <munit:enable-flow-source value="backend"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/t/retried" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "r-retried"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[404]"/>
+      <munit-tools:assert-equals actual="#[attributes.headers.'content-type' startsWith 'application/problem+json']" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[payload.&quot;type&quot;]" expected="#['urn:tenavu:problem:not-found']"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Same status">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-scatter"/>
+      <munit:enable-flow-source value="backend"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/t/scatter" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "r-scatter"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[404]"/>
+      <munit-tools:assert-equals actual="#[attributes.headers.'content-type' startsWith 'application/problem+json']" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[payload.&quot;type&quot;]" expected="#['urn:tenavu:problem:not-found']"/>
+      <munit-tools:assert-equals actual="#[payload.causes.route]" expected="#[[0,2]]"/>
+      <munit-tools:assert-equals actual="#[payload.causes.status]" expected="#[[404,404]]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Same status: nested routes are numbered in their nearest composite">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-nested"/>
+      <munit:enable-flow-source value="backend"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/t/nested" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "r-nested"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[503]"/>
+      <munit-tools:assert-equals actual="#[attributes.headers.'content-type' startsWith 'application/problem+json']" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[payload.&quot;type&quot;]" expected="#['urn:tenavu:problem:upstream-unavailable']"/>
+      <munit-tools:assert-equals actual="#[payload.causes.route]" expected="#[[0,1]]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Too many">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-many"/>
+      <munit:enable-flow-source value="backend"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/t/many" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "r-many"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[404]"/>
+      <munit-tools:assert-equals actual="#[attributes.headers.'content-type' startsWith 'application/problem+json']" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[payload.&quot;type&quot;]" expected="#['urn:tenavu:problem:not-found']"/>
+      <munit-tools:assert-equals actual="#[sizeOf(payload.causes)]" expected="#[20]"/>
+      <munit-tools:assert-equals actual="#[payload.causes_omitted]" expected="#[5]"/>
+      <munit-tools:assert-equals actual="#[payload.causes[19].route]" expected="#[19]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Retry-After">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-limited"/>
+      <munit:enable-flow-source value="backend"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/t/limited" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "r-limited"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[503]"/>
+      <munit-tools:assert-equals actual="#[attributes.headers.'content-type' startsWith 'application/problem+json']" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[payload.&quot;type&quot;]" expected="#['urn:tenavu:problem:upstream-unavailable']"/>
+      <munit-tools:assert-equals actual="#[attributes.headers.'retry-after']" expected="#['30']"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Trusted problem: read from a real response">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-problem"/>
+      <munit:enable-flow-source value="backend"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/t/problem" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "r-problem"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[409]"/>
+      <munit-tools:assert-equals actual="#[payload.&quot;type&quot;]" expected="#['https://api.acme.com/problems/order-closed']"/>
+      <munit-tools:assert-equals actual="#[payload.detail]" expected="#['Order A-1 is closed']"/>
+      <munit-tools:assert-equals actual="#[payload.code]" expected="#['SYS-9']"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Unreadable body">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-garbled"/>
+      <munit:enable-flow-source value="backend"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/t/garbled" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "r-garbled"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[404]"/>
+      <munit-tools:assert-equals actual="#[attributes.headers.'content-type' startsWith 'application/problem+json']" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[payload.&quot;type&quot;]" expected="#['urn:tenavu:problem:not-found']"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="raise-error message">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-raised"/>
+      <munit:enable-flow-source value="backend"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/t/raised" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "r-raised"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[500]"/>
+      <munit-tools:assert-equals actual="#[attributes.headers.'content-type' startsWith 'application/problem+json']" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[payload.&quot;type&quot;]" expected="#['urn:tenavu:problem:internal']"/>
+      <munit-tools:assert-equals actual="#[payload.detail]" expected="#['The order is closed']"/>
+      <munit-tools:assert-equals actual="#[payload.correlationId]" expected="#['r-raised']"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Mapped type">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="listen-mapped"/>
+      <munit:enable-flow-source value="backend"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/t/mapped" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "r-mapped"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[500]"/>
+      <munit-tools:assert-equals actual="#[attributes.headers.'content-type' startsWith 'application/problem+json']" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[payload.&quot;type&quot;]" expected="#['urn:tenavu:problem:internal']"/>
+      <munit-tools:assert-equals actual="#[payload.detail]" expected="#['The application could not complete the request. Report it with the correlationId.']"/>
+      <munit-tools:assert-equals actual="#[lower(write(payload, 'application/json')) contains 'missing_table']" expected="#[false]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="APIkit">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="api-main"/>
+      <munit:enable-flow-source value="get:\things:api"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <http:request config-ref="out" method="GET" path="/api/unknown" doc:name="client">
+        <http:headers><![CDATA[#[{"X-Correlation-ID": "r-apikit"}]]]></http:headers>
+        <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+      </http:request>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[404]"/>
+      <munit-tools:assert-equals actual="#[attributes.headers.'content-type' startsWith 'application/problem+json']" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[payload.&quot;type&quot;]" expected="#['urn:tenavu:problem:not-found']"/>
+    </munit:validation>
+  </munit:test>
+
+</mule>

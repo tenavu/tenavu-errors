@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+
+  <configuration-properties file="app.properties"/>
+  <import file="tenavu/errors.xml"/>
+  <configuration defaultErrorHandler-ref="tenavu-errors"/>
+
+  <http:listener-config name="in">
+    <http:listener-connection host="localhost" port="${it.port}"/>
+  </http:listener-config>
+
+  <flow name="main">
+    <http:listener config-ref="in" path="/orders">
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500, detail: "The application could not complete the request. Report it with the correlationId.", correlationId: correlationId}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <choice>
+      <when expression="#[attributes.queryParams.own == 'true']">
+        <raise-error type="APP:OVERRIDDEN"/>
+      </when>
+      <otherwise>
+        <raise-error type="APP:FROM_COMPANY"/>
+      </otherwise>
+    </choice>
+  </flow>
+</mule>

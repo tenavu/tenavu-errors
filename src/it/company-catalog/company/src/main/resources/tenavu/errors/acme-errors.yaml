@@ -1,0 +1,9 @@
+tenavu_errors: 1
+rows:
+  APP:FROM_COMPANY:
+    status: 409
+    slug: acme-conflict
+    code: ACME-1
+  APP:OVERRIDDEN:
+    status: 409
+    slug: acme-conflict
