@@ -24,6 +24,8 @@
   would get events without the field (not tried).
 - The connector remembers a bounded number of running HTTP executions. One still running after about
   50,000 later starts may be forgotten, and its event then has no `http.response.status_code`.
+- A `RETRY_EXHAUSTED` that has its own table row and wraps a composite or another retry is decided
+  with that inner error as a single one, so the answer has no `causes` (read in the code, not tested).
 
 ## Not verified
 
