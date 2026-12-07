@@ -342,6 +342,12 @@
       <id>mulesoft-releases</id>
       <url>https://repository.mulesoft.org/releases/</url>
     </pluginRepository>
+    <!-- An empty cache needs it: munit-extensions-maven-plugin depends on
+         com.github.everit-org.json-schema, which the releases repository does not have. -->
+    <pluginRepository>
+      <id>mulesoft-public</id>
+      <url>https://repository.mulesoft.org/nexus/content/repositories/public/</url>
+    </pluginRepository>
   </pluginRepositories>
 
   <profiles>
