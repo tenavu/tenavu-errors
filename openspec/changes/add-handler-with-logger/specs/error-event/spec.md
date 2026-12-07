@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Event written by the logger
-With `loggerWritesEvent` true the connector SHALL write no event. `tenavu/errors-with-logger.xml` SHALL call `tenavu-logger:log`, only when `firstHandling` is true, with `tracePoint` `error`, message `Error handled`, `problem` the answered body and `status` the answered status when `http` is true, otherwise null. Each failure then has one `error` event, the logger's, as section 3, "In the log", says.
+With `loggerWritesEvent` true the connector SHALL write no event. `tenavu/errors-with-logger.xml` SHALL call `tenavu-logger:log`, only when `firstHandling` is true, with `tracePoint` `error`, message `Error handled`, `problem` the answered body and `status` the answered status when `answersHttp` is true, otherwise null. Each failure then has one `error` event, the logger's, as section 3, "In the log", says.
 
 #### Scenario: One event with the problem
 - **WHEN** a request fails with a `raise-error` of the application, in a private flow
@@ -11,21 +11,28 @@ With `loggerWritesEvent` true the connector SHALL write no event. `tenavu/errors
 - **WHEN** a called system answers 500 with a JSON body
 - **THEN** the one event is `ERROR` and has `tenavu.upstream.body`
 
-#### Scenario: Client error
+#### Scenario: Client error with the logger
 - **WHEN** a request fails with 404
 - **THEN** the one event is `WARN`
 
-#### Scenario: No HTTP response
+#### Scenario: No HTTP response with the logger
 - **WHEN** the failure is in a flow with no HTTP source
 - **THEN** the one event has no `http.response.status_code`
 
-#### Scenario: Database error
+#### Scenario: Database error with the logger
 - **WHEN** a database call with a syntax error is handled
 - **THEN** the one event has no `exception.message` and no log line holds the statement
 
 #### Scenario: Retries and composite
 - **WHEN** `until-successful` with 2 retries calls a failing private flow, and in another request two `scatter-gather` routes fail in private flows
 - **THEN** each gives 3 events, as with the minimal event
+
+### Requirement: A failing logger call
+A failure of the logger's call SHALL NOT change the answer or the propagated error. The handler SHALL write one warning with fixed text, with nothing of either error.
+
+#### Scenario: Logger fails
+- **WHEN** the call to the logger raises an error (mocked) while a 404 is handled
+- **THEN** the caller gets the 404 problem and the log holds the warning
 
 ## MODIFIED Requirements
 
