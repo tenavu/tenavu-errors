@@ -1,6 +1,6 @@
 /*
  * What tenavu-errors:handle returns. Why: the SDK needs a declared shape, and the shipped XML
- * reads these three. A public type: its names cannot change after publication.
+ * reads them. A public type: its names cannot change after publication.
  */
 package com.tenavu.errors;
 
@@ -13,7 +13,12 @@ public class HandledError {
   private final String body;
   private final Map<String, String> headers;
 
-  HandledError(int status, String body, Map<String, String> headers) {
+  private final boolean answersHttp;
+  private final boolean firstHandling;
+
+  HandledError(int status, String body, Map<String, String> headers, boolean answersHttp, boolean firstHandling) {
+    this.answersHttp = answersHttp;
+    this.firstHandling = firstHandling;
     this.status = status;
     this.body = body;
     this.headers = headers;
@@ -32,5 +37,15 @@ public class HandledError {
   /** The headers of the answer; empty when there is none. */
   public Map<String, String> getHeaders() {
     return headers;
+  }
+
+  /** Whether the execution came in through an HTTP source. */
+  public boolean isAnswersHttp() {
+    return answersHttp;
+  }
+
+  /** Whether this is the handling of the failure that writes its event. */
+  public boolean isFirstHandling() {
+    return firstHandling;
   }
 }

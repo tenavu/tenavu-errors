@@ -1,6 +1,6 @@
 /*
  * The extension Mule applications declare. Why: it fixes the public names (XML prefix and
- * namespace, the shipped file), which cannot change after the first publication.
+ * namespace, the shipped files), which cannot change after the first publication.
  */
 package com.tenavu.errors;
 
@@ -16,6 +16,6 @@ import org.mule.sdk.api.meta.JavaVersion;
 @Xml(prefix = "tenavu-errors", namespace = "http://tenavu.com/schema/mule/tenavu-errors")
 @JavaVersionSupport({JavaVersion.JAVA_17})
 @Configurations(TenavuErrorsConfig.class)
-@Export(resources = {"tenavu/errors.xml"})
+@Export(resources = {"tenavu/errors.xml", "tenavu/errors-with-logger.xml"})
 public class TenavuErrorsExtension {
 }

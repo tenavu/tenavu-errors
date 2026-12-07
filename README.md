@@ -3,8 +3,8 @@
 Error handling for Mule 4, part of the tenavu family: a Mule extension (Java SDK) with one global
 error handler that answers every failure with an RFC 9457 problem and writes one `error` event,
 following section 3 of the
-[tenavu contract](https://github.com/tenavu/tenavu-contract/blob/c260d13/docs/contract.md)
-(commit `c260d13`, the pin of the files copied here). That section owns the status, the problem's
+[tenavu contract](https://github.com/tenavu/tenavu-contract/blob/889f81b/docs/contract.md)
+(commit `889f81b`, the pin of the files copied here). That section owns the status, the problem's
 members, the default tables and the lookup order; this page says how to use them.
 
 **Status: nothing is published.** Build it from source. What it does not do, and what was not
@@ -34,6 +34,31 @@ Then import the shipped file and name its handler as the default one:
 If the application already has a `<configuration>`, add `defaultErrorHandler-ref` to it. Set
 `tenavu.environment.name` in a properties file or as a system property: without it the application
 does not deploy.
+
+## With tenavu-logger
+
+An application that has [`tenavu-logger`](https://github.com/tenavu/tenavu-logger) imports the other
+file instead. Nothing else changes: the names and the variables are the same.
+
+```xml
+<import file="tenavu/errors-with-logger.xml"/>
+<configuration defaultErrorHandler-ref="tenavu-errors"/>
+```
+
+The application declares the logger in its `pom.xml`; this plugin does not depend on it, and without
+it the application does not deploy. Importing `tenavu/errors.xml` with the logger present, or setting
+`loggerWritesEvent="true"` without it, deploys with a warning.
+
+The logger then writes the one `error` event of each failure, with the problem, the real error
+message, causes and the called system's body, under its own masking and limits (its README). If the
+call to the logger fails, the answer does not change and one warning is written.
+
+## The result of handle
+
+For a handler of your own, `tenavu-errors:handle` returns `status`, `body`, `headers`,
+`answersHttp` (the execution came in through an HTTP source) and `firstHandling` (this handling is
+the one that writes the failure's event). A configuration with `loggerWritesEvent="true"` writes no
+event: log it yourself when `firstHandling` is true.
 
 ## The listener block
 
@@ -138,7 +163,7 @@ caller.
 
 ## The error event
 
-One line of JSON for each failure, on the logger `tenavu.logger.error`, at ERROR for a status of 500
+Without the logger (`tenavu/errors.xml`): one line of JSON for each failure, on the logger `tenavu.logger.error`, at ERROR for a status of 500
 or more and WARN below. It carries the error type, where it failed, the problem's type and code and
 the status, never a description, a body or a stack trace. Route it as any log4j2 logger:
 

@@ -26,6 +26,8 @@ Article: none
   copies, `openspec validate` and `actionlint` on every pull request, with no secret, and
   `unit / verify` (profile `unit`); the invoker applications (`integration / verify`) only on the
   release pull request and on a manual run
+- With `tenavu-logger`: whole-application tests of both are in `tenavu/tenavu-tests`, run on demand;
+  they block no pull request or tag. This repository takes no new application in `src/it`
 - Run locally: not applicable
 - Deliver and verify: nothing is released before the whole family is ready; a merge into `main`
   delivers nothing

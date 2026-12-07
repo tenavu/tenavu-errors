@@ -2,9 +2,8 @@
 
 ## What the connector does not do
 
-- No handler that hands the problem to `tenavu-logger`: an application with the logger still gets
-  the minimal event from this connector. So there is no `exception.message`, causes or upstream body
-  in the log.
+- With `tenavu/errors.xml` the log has no `exception.message`, causes or upstream body: only
+  `tenavu/errors-with-logger.xml` gives them, through `tenavu-logger`.
 - No company data policy (`tenavu/policy.yaml`): the response gets the floor detectors, the event
   the floor and neutral ones.
 - No business key in the event.
@@ -29,6 +28,9 @@
 
 ## Not verified
 
+- `tenavu/errors-with-logger.xml` in a running application is not tested by this repository's build,
+  which has no `tenavu-logger`: those scenarios run in
+  [`tenavu-tests`](https://github.com/tenavu/tenavu-tests), on demand.
 - Anything on an enterprise runtime or module, and CloudHub: the build and tests run on Mule CE
   4.9.0 only, and no later runtime was tried.
 - Errors raised by a source, and flows that consume a queue or a topic.
