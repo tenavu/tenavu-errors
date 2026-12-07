@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The handler an application imports (README). It holds no <configuration>: that element can
+  appear only once in an application. logException is false so that the runtime writes no block
+  with the error's text. The handler sets the three variables the listener's http:error-response
+  reads, and propagates the error.
+-->
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:tenavu-errors="http://tenavu.com/schema/mule/tenavu-errors"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://tenavu.com/schema/mule/tenavu-errors http://tenavu.com/schema/mule/tenavu-errors/current/mule-tenavu-errors.xsd">
+
+  <tenavu-errors:config name="tenavu-errors-config"/>
+
+  <on-error-propagate name="tenavu-errors-on-error" logException="false">
+    <tenavu-errors:handle config-ref="tenavu-errors-config" target="tenavuErrorResult"/>
+    <set-variable variableName="tenavuErrorStatus" value="#[vars.tenavuErrorResult.status]"/>
+    <set-variable variableName="tenavuErrorBody" value="#[vars.tenavuErrorResult.body]" mimeType="application/problem+json"/>
+    <set-variable variableName="tenavuErrorHeaders" value="#[vars.tenavuErrorResult.headers]"/>
+    <remove-variable variableName="tenavuErrorResult"/>
+  </on-error-propagate>
+
+  <error-handler name="tenavu-errors">
+    <on-error ref="tenavu-errors-on-error"/>
+  </error-handler>
+</mule>

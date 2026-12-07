@@ -1,0 +1,124 @@
+/*
+ * One handling of one failure: the answer for the caller, and the event, once per failure. Why:
+ * this is where "handling never fails" holds: whatever goes wrong, the answer is 500 internal
+ * and the warning names only the class of what went wrong, never a value or a message of it.
+ */
+package com.tenavu.errors;
+
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.function.Supplier;
+
+import org.slf4j.Logger;
+
+/** Shared by every execution of an application. */
+final class ErrorHandling {
+
+  static final String PROBLEM_JSON = "application/problem+json";
+
+  /** What the handler leaves for the listener. */
+  record Result(int status, String body, Map<String, String> headers) {
+  }
+
+  /**
+   * What identifies a failure and says where it happened. {@code retried} is the cause of the
+   * error a RETRY_EXHAUSTED gave up on, otherwise null.
+   */
+  record Origin(String errorType, Object cause, Object retried, ErrorEvent.Place place) {
+    static final Origin UNKNOWN = new Origin(null, null, null, ErrorEvent.Place.UNKNOWN);
+  }
+
+  private final Settings settings;
+  private final Decision decision;
+  private final Function<Failure, Decision.Answer> decide;
+  private final Logger events;
+  private final Logger warnings;
+  private final HandledFailures handled = new HandledFailures();
+
+  ErrorHandling(Settings settings, ErrorTable table, Logger events, Logger warnings) {
+    this.settings = settings;
+    this.decision = new Decision(settings, table);
+    this.decide = decision::decide;
+    this.events = events;
+    this.warnings = warnings;
+  }
+
+  /** With a decision of the test's own, to inject a fault. */
+  ErrorHandling(Settings settings, Function<Failure, Decision.Answer> decide, Logger events, Logger warnings) {
+    this.settings = settings;
+    this.decision = new Decision(settings, ErrorTable.empty());
+    this.decide = decide;
+    this.events = events;
+    this.warnings = warnings;
+  }
+
+  Result handle(Supplier<Failure> failure, Supplier<Origin> origin, String correlationId, boolean http,
+      Supplier<List<Map<String, Object>>> applicationErrors) {
+    String correlation = correlationId == null || correlationId.isEmpty() ? "unknown" : correlationId;
+    Decision.Answer answer;
+    String body;
+    try {
+      answer = decide.apply(failure.get());
+      body = body(answer, correlation, applicationErrors.get());
+    } catch (RuntimeException | StackOverflowError | LinkageError e) {
+      warn("the response could not be decided, 500 is answered", e);
+      answer = decision.internal();
+      body = body(answer, correlation, List.of());
+    }
+    event(origin, answer, correlation, http);
+    Map<String, String> headers = answer.retryAfter() == null ? Map.of() : Map.of("Retry-After", answer.retryAfter());
+    return new Result(answer.status(), body, headers);
+  }
+
+  /** The members in the contract's order, correlationId after detail; passed-up errors win. */
+  private static String body(Decision.Answer answer, String correlationId,
+      List<Map<String, Object>> applicationErrors) {
+    Map<String, Object> decided = answer.problem();
+    Map<String, Object> problem = new LinkedHashMap<>();
+    for (String member : List.of("type", "title", "status", "detail")) {
+      if (decided.containsKey(member)) {
+        problem.put(member, decided.get(member));
+      }
+    }
+    problem.put("correlationId", correlationId);
+    if (!applicationErrors.isEmpty()) {
+      problem.put("errors", applicationErrors);
+    }
+    decided.forEach((member, value) -> {
+      if ("errors".equals(member) || !problem.containsKey(member)) {
+        problem.put(member, value);
+      }
+    });
+    return Json.write(problem);
+  }
+
+  private void event(Supplier<Origin> origin, Decision.Answer answer, String correlationId, boolean http) {
+    try {
+      Origin from;
+      try {
+        from = origin.get();
+      } catch (RuntimeException | StackOverflowError | LinkageError e) {
+        warn("the failing processor could not be read", e);
+        from = Origin.UNKNOWN;
+      }
+      // Remembered also when the retried error was written: the caller's handling writes none.
+      boolean written = handled.knows(from.retried());
+      if (!handled.remember(from.cause()) || written) {
+        return;
+      }
+      Object code = answer.problem().get("code");
+      String line = ErrorEvent.line(settings, new ErrorEvent.Fields(correlationId, from.errorType(), from.place(),
+          (String) answer.problem().get("type"), (String) code, answer.status(), http), Instant.now());
+      ErrorEvent.write(events, answer.status(), line);
+    } catch (RuntimeException | StackOverflowError | LinkageError e) {
+      warn("the error event could not be written", e);
+    }
+  }
+
+  private void warn(String what, Throwable failure) {
+    warnings.warn("tenavu-errors: {} ({})", what, failure.getClass().getName());
+  }
+}
