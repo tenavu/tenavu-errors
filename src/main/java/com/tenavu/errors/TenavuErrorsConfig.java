@@ -1,13 +1,20 @@
 /*
- * The global element tenavu-errors:config, declared by the shipped tenavu/errors.xml. Why: the
+ * The global element tenavu-errors:config, declared by each shipped file. Why: the
  * runtime initialises it at deployment, so a wrong property or table stops the deployment
  * rather than the first failure. What can go wrong: the deployment fails with a message that
  * names the property or the file.
  */
 package com.tenavu.errors;
 
+import java.util.Collection;
+
 import javax.inject.Inject;
 
+import org.mule.runtime.api.meta.model.ExtensionModel;
+import org.mule.runtime.extension.api.annotation.Expression;
+import org.mule.runtime.extension.api.annotation.param.Optional;
+import org.mule.runtime.extension.api.annotation.param.Parameter;
+import org.mule.runtime.api.meta.ExpressionSupport;
 import org.mule.runtime.api.component.ConfigurationProperties;
 import org.mule.runtime.api.component.location.ComponentLocation;
 import org.mule.runtime.api.component.location.ConfigurationComponentLocator;
@@ -41,6 +48,15 @@ public class TenavuErrorsConfig implements Initialisable, Disposable {
   @Inject
   NotificationListenerRegistry notifications;
 
+  /**
+   * True when tenavu-logger writes the error event, as tenavu/errors-with-logger.xml does: the
+   * connector then writes none.
+   */
+  @Parameter
+  @Optional(defaultValue = "false")
+  @Expression(ExpressionSupport.NOT_SUPPORTED)
+  private boolean loggerWritesEvent;
+
   private final HttpSources sources = new HttpSources();
   private PipelineMessageNotificationListener<PipelineMessageNotification> listener;
   private volatile ErrorHandling handling;
@@ -52,10 +68,15 @@ public class TenavuErrorsConfig implements Initialisable, Disposable {
       Settings settings = Settings.of(properties::resolveStringProperty);
       ErrorTable table = ErrorTable.load(muleContext.getExecutionClassLoader()::getResource);
       handling = new ErrorHandling(settings, table, LoggerFactory.getLogger(ErrorEvent.LOGGER),
-          LoggerFactory.getLogger(ErrorHandling.class));
+          LoggerFactory.getLogger(ErrorHandling.class), loggerWritesEvent);
     } catch (IllegalArgumentException | IllegalStateException e) {
       throw new InitialisationException(I18nMessageFactory.createStaticMessage("tenavu-errors: " + e.getMessage()),
           e, this);
+    }
+    String warning = loggerWarning(loggerWritesEvent,
+        muleContext.getExtensionManager().getExtensions().stream().map(ExtensionModel::getName).toList());
+    if (warning != null) {
+      LoggerFactory.getLogger(ErrorHandling.class).warn(warning);
     }
     failures = new MuleFailures(locator);
     // An anonymous class: the registry reads the notification type from the listener's interface.
@@ -76,6 +97,20 @@ public class TenavuErrorsConfig implements Initialisable, Disposable {
       }
     };
     notifications.registerListener(listener);
+  }
+
+  /** What to warn when the shipped file and the presence of the logger do not match, or null. */
+  static String loggerWarning(boolean loggerWritesEvent, Collection<String> extensions) {
+    boolean logger = extensions.contains("Tenavu Logger");
+    if (logger && !loggerWritesEvent) {
+      return "tenavu-errors: the application has tenavu-logger; import tenavu/errors-with-logger.xml in place of "
+          + "tenavu/errors.xml so that the logger writes the error event";
+    }
+    if (!logger && loggerWritesEvent) {
+      return "tenavu-errors: loggerWritesEvent is true and the application has no tenavu-logger: "
+          + "no error event will be written";
+    }
+    return null;
   }
 
   @Override

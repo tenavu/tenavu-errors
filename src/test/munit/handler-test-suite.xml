@@ -9,15 +9,20 @@
       xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
       xmlns:http="http://www.mulesoft.org/schema/mule/http"
       xmlns:db="http://www.mulesoft.org/schema/mule/db"
+      xmlns:tenavu-errors="http://tenavu.com/schema/mule/tenavu-errors"
       xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
         http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
         http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd
         http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
-        http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
+        http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+        http://tenavu.com/schema/mule/tenavu-errors http://tenavu.com/schema/mule/tenavu-errors/current/mule-tenavu-errors.xsd">
 
   <munit:config name="handler-test-suite.xml"/>
+
+  <!-- A second configuration with the flag, in an application with no tenavu-logger. -->
+  <tenavu-errors:config name="flagged" loggerWritesEvent="true"/>
 
   <flow name="no-handler">
     <raise-error type="APP:BROKEN" description="secret-description-marker"/>
@@ -282,7 +287,26 @@
     <munit:validation>
       <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[500]"/>
       <munit-tools:assert-equals actual="#[(readUrl(&quot;file://&quot; ++ p('tenavu.test.log'), &quot;text/plain&quot;) as String) contains 'broken_statement_marker']" expected="#[false]"/>
-      <munit-tools:assert-equals actual="#[sizeOf((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains '&quot;bad-sql/processors/0&quot;'))]" expected="#[1]"/>
+      <munit-tools:assert-equals actual="#[sizeOf((readUrl(&quot;file://&quot; ++ p('tenavu.test.events'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter (($ contains '&quot;bad-sql/processors/0&quot;') and ($ contains '&quot;h-sql&quot;')))]" expected="#[1]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="Flag without the logger, and no warning for the file without a logger">
+    <munit:execution>
+      <try>
+        <raise-error type="APP:BROKEN"/>
+        <error-handler>
+          <on-error-continue logException="false">
+            <tenavu-errors:handle config-ref="flagged" target="result"/>
+          </on-error-continue>
+        </error-handler>
+      </try>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-equals actual="#[vars.result.firstHandling]" expected="#[true]"/>
+      <munit-tools:assert-equals actual="#[vars.result.answersHttp]" expected="#[false]"/>
+      <munit-tools:assert-equals actual="#[sizeOf((readUrl(&quot;file://&quot; ++ p('tenavu.test.log'), &quot;text/plain&quot;) splitBy &quot;\n&quot;) filter ($ contains 'no error event will be written'))]" expected="#[1]"/>
+      <munit-tools:assert-equals actual="#[(readUrl(&quot;file://&quot; ++ p('tenavu.test.log'), &quot;text/plain&quot;) as String) contains 'import tenavu/errors-with-logger.xml']" expected="#[false]"/>
     </munit:validation>
   </munit:test>
 

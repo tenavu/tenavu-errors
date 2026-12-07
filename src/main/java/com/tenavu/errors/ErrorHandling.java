@@ -20,7 +20,8 @@ final class ErrorHandling {
   static final String PROBLEM_JSON = "application/problem+json";
 
   /** What the handler leaves for the listener. */
-  record Result(int status, String body, Map<String, String> headers) {
+  record Result(int status, String body, Map<String, String> headers, boolean answersHttp,
+      boolean firstHandling) {
   }
 
   /**
@@ -36,9 +37,15 @@ final class ErrorHandling {
   private final Function<Failure, Decision.Answer> decide;
   private final Logger events;
   private final Logger warnings;
+  private final boolean loggerWritesEvent;
   private final HandledFailures handled = new HandledFailures();
 
   ErrorHandling(Settings settings, ErrorTable table, Logger events, Logger warnings) {
+    this(settings, table, events, warnings, false);
+  }
+
+  ErrorHandling(Settings settings, ErrorTable table, Logger events, Logger warnings, boolean loggerWritesEvent) {
+    this.loggerWritesEvent = loggerWritesEvent;
     this.settings = settings;
     this.decision = new Decision(settings, table);
     this.decide = decision::decide;
@@ -48,6 +55,12 @@ final class ErrorHandling {
 
   /** With a decision of the test's own, to inject a fault. */
   ErrorHandling(Settings settings, Function<Failure, Decision.Answer> decide, Logger events, Logger warnings) {
+    this(settings, decide, events, warnings, false);
+  }
+
+  ErrorHandling(Settings settings, Function<Failure, Decision.Answer> decide, Logger events, Logger warnings,
+      boolean loggerWritesEvent) {
+    this.loggerWritesEvent = loggerWritesEvent;
     this.settings = settings;
     this.decision = new Decision(settings, ErrorTable.empty());
     this.decide = decide;
@@ -68,9 +81,9 @@ final class ErrorHandling {
       answer = decision.internal();
       body = body(answer, correlation, List.of());
     }
-    event(origin, answer, correlation, http);
+    boolean first = event(origin, answer, correlation, http);
     Map<String, String> headers = answer.retryAfter() == null ? Map.of() : Map.of("Retry-After", answer.retryAfter());
-    return new Result(answer.status(), body, headers);
+    return new Result(answer.status(), body, headers, http, first);
   }
 
   /** The members in the contract's order, correlationId after detail; passed-up errors win. */
@@ -95,7 +108,12 @@ final class ErrorHandling {
     return Json.write(problem);
   }
 
-  private void event(Supplier<Origin> origin, Decision.Answer answer, String correlationId, boolean http) {
+  /**
+   * Writes the event, unless the logger writes it, and says whether this handling is the one that
+   * writes it. When that cannot be known it is: a second event is better than none.
+   */
+  private boolean event(Supplier<Origin> origin, Decision.Answer answer, String correlationId, boolean http) {
+    boolean first = true;
     try {
       Origin from;
       try {
@@ -106,8 +124,9 @@ final class ErrorHandling {
       }
       // Remembered also when the retried error was written: the caller's handling writes none.
       boolean written = handled.knows(from.retried());
-      if (!handled.remember(from.cause()) || written) {
-        return;
+      first = handled.remember(from.cause()) && !written;
+      if (!first || loggerWritesEvent) {
+        return first;
       }
       Object code = answer.problem().get("code");
       String line = ErrorEvent.line(settings, new ErrorEvent.Fields(correlationId, from.errorType(), from.place(),
@@ -116,6 +135,7 @@ final class ErrorHandling {
     } catch (RuntimeException | StackOverflowError | LinkageError e) {
       warn("the error event could not be written", e);
     }
+    return first;
   }
 
   private void warn(String what, Throwable failure) {

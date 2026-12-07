@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The handler of an application that has tenavu-logger (README). The same names as
+  tenavu/errors.xml, so an application changes only its import; the logger writes the error event,
+  once for each failure. The answer is set before the call, and a failing call is caught here so
+  that it cannot become a new error that changes the answer. The application declares the logger:
+  this plugin does not depend on it.
+-->
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:tenavu-errors="http://tenavu.com/schema/mule/tenavu-errors"
+      xmlns:tenavu-logger="http://tenavu.com/schema/mule/tenavu-logger"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://tenavu.com/schema/mule/tenavu-errors http://tenavu.com/schema/mule/tenavu-errors/current/mule-tenavu-errors.xsd
+        http://tenavu.com/schema/mule/tenavu-logger http://tenavu.com/schema/mule/tenavu-logger/current/mule-tenavu-logger.xsd">
+
+  <tenavu-errors:config name="tenavu-errors-config" loggerWritesEvent="true"/>
+
+  <on-error-propagate name="tenavu-errors-on-error" logException="false">
+    <tenavu-errors:handle config-ref="tenavu-errors-config" target="tenavuErrorResult"/>
+    <set-variable variableName="tenavuErrorStatus" value="#[vars.tenavuErrorResult.status]"/>
+    <set-variable variableName="tenavuErrorBody" value="#[vars.tenavuErrorResult.body]" mimeType="application/problem+json"/>
+    <set-variable variableName="tenavuErrorHeaders" value="#[vars.tenavuErrorResult.headers]"/>
+    <choice>
+      <when expression="#[vars.tenavuErrorResult.firstHandling]">
+        <try>
+          <tenavu-logger:log tracePoint="error" message="#['Error handled']"
+              problem="#[vars.tenavuErrorResult.body]"
+              status="#[if (vars.tenavuErrorResult.answersHttp) vars.tenavuErrorResult.status else null]"/>
+          <error-handler>
+            <on-error-continue logException="false">
+              <logger level="WARN" category="com.tenavu.errors"
+                  message="tenavu-errors: the error event could not be handed to tenavu-logger"/>
+            </on-error-continue>
+          </error-handler>
+        </try>
+      </when>
+    </choice>
+    <remove-variable variableName="tenavuErrorResult"/>
+  </on-error-propagate>
+
+  <error-handler name="tenavu-errors">
+    <on-error ref="tenavu-errors-on-error"/>
+  </error-handler>
+</mule>

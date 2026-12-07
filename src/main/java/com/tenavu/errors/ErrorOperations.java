@@ -17,13 +17,14 @@ public class ErrorOperations {
 
   /**
    * Handles the error of an error handler: returns the status, the problem and the headers for
-   * the caller, and writes the error event once for the failure.
+   * the caller, and writes the error event once for the failure, unless the configuration says the
+   * logger writes it.
    *
    * @param config the configuration
    * @param error the error to handle; the default is the current error
    * @param errors what the problem's errors holds: a list of objects with detail and, optionally,
    *        pointer, parameter or header; the default is vars.tenavuErrorList
-   * @return status, body (the problem, JSON) and headers
+   * @return status, body (the problem, JSON), headers, answersHttp and firstHandling
    */
   public HandledError handle(@Config TenavuErrorsConfig config, CorrelationInfo correlation,
       @Optional(defaultValue = "#[error]") @Placement(tab = Placement.ADVANCED_TAB)
@@ -38,6 +39,7 @@ public class ErrorOperations {
         () -> errors == null ? java.util.List.of()
             : ApplicationErrors.of(errors.getValue(),
                 errors.getDataType().getMediaType().getSubType().toLowerCase(java.util.Locale.ROOT).endsWith("json")));
-    return new HandledError(result.status(), result.body(), result.headers());
+    return new HandledError(result.status(), result.body(), result.headers(), result.answersHttp(),
+        result.firstHandling());
   }
 }
