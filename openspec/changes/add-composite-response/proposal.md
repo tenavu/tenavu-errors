@@ -13,36 +13,34 @@ table) already gives this to the error connector, as the outcome `partial`.
   `failedStatuses`. It raises nothing for failed sub-requests and writes no event: the application
   decides what to do.
 - One cause for each failed sub-request, decided by the error table from its status, with its
-  `referenceId`.
+  `referenceId` and Salesforce's `errorCode` as `upstreamCode`.
 - A new error type, `TENAVU-ERRORS:INVALID_COMPOSITE`, for a value that is not a composite response.
 
 ## Contract change, first and in its own pull request (tenavu-contract)
 
 - Section 3: a "composite responses" rule (draft in `design.md`).
 - `schemas/problem.schema.json`, and `tenavu.problem.causes` in `schemas/log-event.schema.json`:
-  an optional `referenceId` in a cause. Today both reject it.
+  optional `referenceId` and `upstreamCode` in a cause. Today both reject them.
 - Vectors for the rule. Part of the draft 1.0. The pin here moves to its merge commit;
   `tenavu-logger` and `tenavu-tests` copy these schemas and take it when they next move theirs.
 
 ## Out of scope
 
 - `/composite/graph`, `/composite/batch`, `/composite/sobjects` and `/composite/tree`.
-- Anything of a sub-request's body: `errorCode`, `message`, `fields`.
+- Anything else of a sub-request's body or headers: `message`, `fields`.
+- An option to leave `referenceId` out: the operation logs nothing, so it reaches a log only if the
+  application puts it there.
 - Raising the error, and passing these causes into `tenavu-errors:handle`.
 - Any change to `tenavu-logger`: it already reads `vars.tenavuOutcome` `partial` and
   `vars.tenavuFailedStatuses`, which the application sets from the result, only when the outcome is `partial`.
 - Calling Salesforce, retrying sub-requests, a dependency on a Salesforce connector.
 
-## Open questions (the spec follows the recommendation)
+## Decisions (Bruno, 2026-12-08)
 
-1. **Nothing succeeded** (all failed, or an `allOrNone` rollback): the outcome is `partial`
-   (recommended: it is what SW-325 agreed, and the only value `tenavu-logger` reads from
-   `vars.tenavuOutcome`). Telling it apart as `failure` would also change the logger and the contract.
-2. **Salesforce's `errorCode`**: left out (recommended, the contract's floor takes nothing of a
-   called system's body). The cost: after an `allOrNone` rollback the cause that broke and those
-   halted look alike, and the application tells them apart by `referenceId` in its own payload.
-3. **Raising with these causes**, so the caller's problem lists them: out of scope (recommended,
-   the card asks only for the operation).
+1. All failed, or an `allOrNone` rollback: `partial`.
+2. Salesforce's `errorCode` is in the cause: some applications may not log `referenceId`, and the
+   code is then what tells the causes apart.
+3. Raising with these causes is out of scope.
 
 ## Implicit requirements
 
@@ -53,8 +51,8 @@ table) already gives this to the error connector, as the outcome `partial`.
   memory; no size limit of the connector's own: it is the application's own payload.
 - **Repetition and idempotency:** `n/a`: reading has no effect.
 - **Concurrency:** `n/a`: no shared state beyond the immutable table.
-- **Security:** nothing of a sub-request's body or headers in the result or in the error
-  (requirements).
+- **Security:** only a code-shaped `errorCode` of a sub-request's body in the result, and nothing of
+  the response in the error (requirements).
 - **Logs and observability:** no event and no log line; the logger gets `partial` from the
   application's variables.
 

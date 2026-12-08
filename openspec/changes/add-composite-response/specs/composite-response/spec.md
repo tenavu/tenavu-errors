@@ -52,12 +52,16 @@ The operation SHALL raise nothing for failed sub-requests and write no event or 
 - **WHEN** 23 sub-requests failed
 - **THEN** there are 20 causes, `causesOmitted` is 3 and `failedStatuses` has 23
 
-### Requirement: Nothing of a sub-request's content
-The result SHALL hold nothing of a sub-request's `body` or `httpHeaders`.
+### Requirement: Nothing else of a sub-request's content
+Of a sub-request's `body` and `httpHeaders` the result SHALL hold only the cause's `upstreamCode`, as section 3, composite responses.
 
-#### Scenario: Salesforce message
-- **WHEN** a failed sub-request has an `errorCode`, a `message` with a record's values and a `Retry-After` header
-- **THEN** none of them is in the result
+#### Scenario: Salesforce error
+- **WHEN** a failed sub-request's body is `[{"errorCode": "PROCESSING_HALTED", "message": ...}]`, the message holding a record's values, and it has a `Retry-After` header
+- **THEN** the cause has `upstreamCode` `PROCESSING_HALTED` and neither the message nor the header is in the result
+
+#### Scenario: Not a code
+- **WHEN** the `errorCode` is a sentence, or the body is not an array
+- **THEN** the cause has no `upstreamCode`
 
 ### Requirement: Not a composite response
 The operation SHALL fail with `TENAVU-ERRORS:INVALID_COMPOSITE` when `response` is not an object with a `compositeResponse` array, or an item has no `httpStatusCode` that is a whole number from 100 to 599 (text is not). The error SHALL repeat nothing of the response.

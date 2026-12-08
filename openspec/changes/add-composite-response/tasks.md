@@ -2,7 +2,7 @@
 
 ## 1. Contract
 
-- [ ] 1.1 In `tenavu-contract`: the rule, `referenceId` in both schemas, vectors; merged. Verify:
+- [ ] 1.1 In `tenavu-contract`: the rule, `referenceId` and `upstreamCode` in both schemas, vectors; merged. Verify:
   its `scripts/check.py` and CI.
 - [ ] 1.2 Move the pin; add a MODIFIED delta of `error-response` with the new commit, and name it
   in `composite-response`. Verify:
@@ -12,7 +12,7 @@
 ## 2. Operation
 
 - [ ] 2.1 The reading and the decision, with `CompositeResponseTest` (unit): All succeeded, Rolled
-  back, Table, Application row, Unusable referenceId, Secret as referenceId, Too many, Salesforce message, Other body,
+  back, Table, Application row, Unusable referenceId, Secret as referenceId, Too many, Salesforce error, Not a code, Other body,
   Broken item, No leak in the error; each cause validated against the contract's schema.
 - [ ] 2.2 `read-composite` and its error type, with `src/test/munit/composite-test-suite.xml`
   (MUnit): JSON response, Parsed response, All failed, and the error type of Other body. No log line:

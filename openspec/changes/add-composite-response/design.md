@@ -18,8 +18,12 @@ named; the contract change is small. `route` is not written.
 > order, decided as a called system's response with that status, with no trusted problem and no
 > `Retry-After`: `type`, `title`, `status`, `detail`, `code`, the application's own `origin`, and
 > `referenceId` when it is a non-empty string, as the floor detectors leave it. At most 20; the rest are
-> counted. Nothing of a sub-request's body or headers is taken. The statuses as answered are what
-> the logger's category reads.
+> counted. A cause also has `upstreamCode`: the `errorCode` of the first item of the sub-request's
+> body, when that body is an array and the value is 1 to 80 ASCII letters, digits or `_`. Nothing
+> else of a sub-request's body or headers is taken: it is the third exception to the floor. The
+> statuses as answered are what the logger's category reads.
+
+**`upstreamCode`, not `code`:** `code` is the company's own, from its table; both are kept.
 
 **The result says `causesOmitted`**, as Java members are named, always present (0 when none);
 `causes_omitted` stays the problem's member.
