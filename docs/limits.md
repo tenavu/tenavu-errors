@@ -28,6 +28,10 @@
 
 ## Not verified
 
+- This repository's build runs no whole application: that a runtime deploys with no table and next to the
+  application's own `<configuration>` settings, refuses to deploy on a wrong table or a missing
+  property, and reads a catalog from a company's jar, is checked in
+  [`tenavu-tests`](https://github.com/tenavu/tenavu-tests), on demand.
 - `tenavu/errors-with-logger.xml` in a running application is not tested by this repository's build,
   which has no `tenavu-logger`: those scenarios run in
   [`tenavu-tests`](https://github.com/tenavu/tenavu-tests), on demand.

@@ -4,9 +4,8 @@
   No parent POM shared with the family (AGENTS.md), so what the Mule extensions parent would
   give is set here. Public repositories only: Maven Central and MuleSoft's releases.
 
-  mvn clean verify runs JUnit (surefire) and the MUnit suites of src/test/munit.
-  mvn clean verify -Pintegration runs only the applications of src/it against the installed
-  connector (invoker), so that CI can run both as two jobs.
+  mvn clean verify runs JUnit (surefire) and the MUnit suites of src/test/munit. Whole applications
+  are in tenavu/tenavu-tests.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -45,7 +44,7 @@
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <!-- The minimum runtime, and the one MUnit and the invoker applications run on. -->
+    <!-- The minimum runtime, and the one MUnit runs on. -->
     <mule.version>4.9.0</mule.version>
     <mule-api.version>1.9.0</mule-api.version>
     <mule-sdk-api.version>0.11.0</mule-sdk-api.version>
@@ -132,15 +131,6 @@
   </dependencies>
 
   <build>
-    <pluginManagement>
-      <plugins>
-        <plugin>
-          <groupId>org.apache.maven.plugins</groupId>
-          <artifactId>maven-invoker-plugin</artifactId>
-          <version>3.10.1</version>
-        </plugin>
-      </plugins>
-    </pluginManagement>
     <plugins>
       <!-- Packaging mule-extension: the plugin jar, its descriptor and its XML schema. -->
       <plugin>
@@ -357,48 +347,6 @@
       <properties>
         <skipMunitTests>true</skipMunitTests>
       </properties>
-    </profile>
-    <!-- mvn -Pintegration verify: the applications of src/it, and nothing else. -->
-    <profile>
-      <id>integration</id>
-      <properties>
-        <skipTests>true</skipTests>
-        <skipMunitTests>true</skipMunitTests>
-      </properties>
-      <build>
-        <plugins>
-          <plugin>
-            <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-invoker-plugin</artifactId>
-            <configuration>
-              <projectsDirectory>src/it</projectsDirectory>
-              <cloneProjectsTo>${project.build.directory}/it</cloneProjectsTo>
-              <parallelThreads>2</parallelThreads>
-              <pomIncludes>
-                <pomInclude>*/pom.xml</pomInclude>
-              </pomIncludes>
-              <goals>
-                <goal>test</goal>
-              </goals>
-              <postBuildHookScript>verify</postBuildHookScript>
-              <filterProperties>
-                <mule.version>${mule.version}</mule.version>
-                <munit.version>${munit.version}</munit.version>
-                <mule-http-connector.version>${mule-http-connector.version}</mule-http-connector.version>
-              </filterProperties>
-            </configuration>
-            <executions>
-              <execution>
-                <goals>
-                  <goal>install</goal>
-                  <goal>run</goal>
-                  <goal>verify</goal>
-                </goals>
-              </execution>
-            </executions>
-          </plugin>
-        </plugins>
-      </build>
     </profile>
   </profiles>
 </project>
