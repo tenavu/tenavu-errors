@@ -19,6 +19,9 @@
   `CompositeResponseTest` with `RecordingLogger` (unit). Verify:
   `mvn clean verify`.
 
+- [ ] 2.3 The passed-up `causes` accept the new members, with `DecisionTest` (unit): Passed up,
+  Invalid code.
+
 ## 3. Documentation
 
 - [ ] 3.1 `README.md` and `docs/limits.md`; the README snippet runs in `ReadmeSnippetsTest`

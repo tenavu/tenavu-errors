@@ -77,3 +77,14 @@ The operation SHALL fail with `TENAVU-ERRORS:INVALID_COMPOSITE` when `response` 
 #### Scenario: No leak in the error
 - **WHEN** the broken item's neighbour has a body with a record's values
 - **THEN** the error's description holds none of them
+
+### Requirement: Passed-up causes with the new members
+A trusted problem's `causes` that hold `referenceId` or `upstreamCode`, valid against `schemas/problem.schema.json`, SHALL pass up whole as section 3 says.
+
+#### Scenario: Passed up
+- **WHEN** a trusted 400 problem has a cause with `referenceId` and `upstreamCode`
+- **THEN** the answer has that cause
+
+#### Scenario: Invalid code
+- **WHEN** that cause's `upstreamCode` is a sentence
+- **THEN** the answer has no `causes`
