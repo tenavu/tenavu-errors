@@ -30,7 +30,7 @@ table) already gives this to the error connector, as the outcome `partial`.
 - Anything of a sub-request's body: `errorCode`, `message`, `fields`.
 - Raising the error, and passing these causes into `tenavu-errors:handle`.
 - Any change to `tenavu-logger`: it already reads `vars.tenavuOutcome` `partial` and
-  `vars.tenavuFailedStatuses`, which the application sets from the result.
+  `vars.tenavuFailedStatuses`, which the application sets from the result, only when the outcome is `partial`.
 - Calling Salesforce, retrying sub-requests, a dependency on a Salesforce connector.
 
 ## Open questions (the spec follows the recommendation)
@@ -61,5 +61,5 @@ table) already gives this to the error connector, as the outcome `partial`.
 ## Documentation
 
 - `README.md`: the operation and the variables for the logger; `docs/limits.md`: other composite
-  resources, and no check against a real Salesforce org.
+  resources, a non-repeatable stream is consumed, and no check against a real Salesforce org.
 - Vault, after the merge: the tenavu project notes.

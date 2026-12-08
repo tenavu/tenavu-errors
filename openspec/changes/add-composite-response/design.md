@@ -17,7 +17,7 @@ named; the contract change is small. `route` is not written.
 > when any failed, also when all did, otherwise `success`. Each failed one is a cause, in response
 > order, decided as a called system's response with that status, with no trusted problem and no
 > `Retry-After`: `type`, `title`, `status`, `detail`, `code`, the application's own `origin`, and
-> `referenceId` when it is a non-empty string, after the floor detectors. At most 20; the rest are
+> `referenceId` when it is a non-empty string, as the floor detectors leave it. At most 20; the rest are
 > counted. Nothing of a sub-request's body or headers is taken. The statuses as answered are what
 > the logger's category reads.
 

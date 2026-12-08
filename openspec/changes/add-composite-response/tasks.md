@@ -12,7 +12,7 @@
 ## 2. Operation
 
 - [ ] 2.1 The reading and the decision, with `CompositeResponseTest` (unit): All succeeded, Rolled
-  back, Table, Application row, Unusable referenceId, Too many, Salesforce message, Other body,
+  back, Table, Application row, Unusable referenceId, Secret as referenceId, Too many, Salesforce message, Other body,
   Broken item, No leak in the error; each cause validated against the contract's schema.
 - [ ] 2.2 `read-composite` and its error type, with `src/test/munit/composite-test-suite.xml`
   (MUnit): JSON response, Parsed response, All failed, and the error type of Other body. No log line:

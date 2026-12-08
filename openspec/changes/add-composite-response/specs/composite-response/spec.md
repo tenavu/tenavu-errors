@@ -44,6 +44,10 @@ The operation SHALL raise nothing for failed sub-requests and write no event or 
 - **WHEN** a failed sub-request's `referenceId` is a number
 - **THEN** its cause has none
 
+#### Scenario: Secret as referenceId
+- **WHEN** a failed sub-request's `referenceId` holds a bearer token
+- **THEN** the token is not in the cause
+
 #### Scenario: Too many
 - **WHEN** 23 sub-requests failed
 - **THEN** there are 20 causes, `causesOmitted` is 3 and `failedStatuses` has 23
