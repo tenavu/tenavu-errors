@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  tenavu-errors:read-composite in a running application (specs/composite-response). The flow
+  composite-readme holds the XML the README shows.
+-->
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+      xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+      xmlns:tenavu-errors="http://tenavu.com/schema/mule/tenavu-errors"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+        http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd
+        http://tenavu.com/schema/mule/tenavu-errors http://tenavu.com/schema/mule/tenavu-errors/current/mule-tenavu-errors.xsd">
+
+  <munit:config name="composite-test-suite.xml"/>
+
+  <sub-flow name="composite-payload">
+    <set-payload mimeType="application/json" value='#[output application/json --- {compositeResponse: [
+        {referenceId: "created", httpStatusCode: 201, body: {id: "001EXAMPLE", success: true}},
+        {referenceId: "halted", httpStatusCode: 400, body: [{errorCode: "PROCESSING_HALTED", message: "x"}]}]}]'/>
+  </sub-flow>
+
+  <sub-flow name="composite-readme">
+    <tenavu-errors:read-composite config-ref="tenavu-errors-config" target="composite"/>
+    <choice>
+      <when expression="#[vars.composite.outcome == 'partial']">
+        <set-variable variableName="tenavuOutcome" value="partial"/>
+        <set-variable variableName="tenavuFailedStatuses" value="#[vars.composite.failedStatuses]"/>
+      </when>
+    </choice>
+  </sub-flow>
+
+  <munit:test name="composite-json-response" doc:name="JSON response">
+    <munit:execution>
+      <flow-ref name="composite-payload"/>
+      <flow-ref name="composite-readme"/>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[sizeOf(vars.composite.causes)]" is="#[MunitTools::equalTo(1)]"/>
+      <munit-tools:assert-that expression="#[vars.composite.causes[0].upstreamCode]" is="#[MunitTools::equalTo('PROCESSING_HALTED')]"/>
+      <munit-tools:assert-that expression="#[vars.composite.causes[0].referenceId]" is="#[MunitTools::equalTo('halted')]"/>
+      <munit-tools:assert-that expression="#[vars.tenavuFailedStatuses[0]]" is="#[MunitTools::equalTo(400)]"/>
+      <munit-tools:assert-that expression="#[payload.compositeResponse[0].referenceId]" is="#[MunitTools::equalTo('created')]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="composite-parsed-response" doc:name="Parsed response">
+    <munit:execution>
+      <tenavu-errors:read-composite config-ref="tenavu-errors-config"
+          response='#[output application/java --- {compositeResponse: [{referenceId: "a", httpStatusCode: 404, body: []}]}]'/>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[payload.outcome]" is="#[MunitTools::equalTo('partial')]"/>
+      <munit-tools:assert-that expression="#[payload.causes[0].status]" is="#[MunitTools::equalTo(404)]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="composite-all-failed" doc:name="All failed">
+    <munit:execution>
+      <set-payload mimeType="application/json" value='#[output application/json --- {compositeResponse: [{referenceId: "a", httpStatusCode: 400, body: []}]}]'/>
+      <flow-ref name="composite-readme"/>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.tenavuOutcome]" is="#[MunitTools::equalTo('partial')]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="composite-other-body" doc:name="Other body" expectedErrorType="TENAVU-ERRORS:INVALID_COMPOSITE">
+    <munit:execution>
+      <set-payload mimeType="application/json" value='#[output application/json --- [{errorCode: "INVALID_SESSION_ID"}]]'/>
+      <flow-ref name="composite-readme"/>
+    </munit:execution>
+  </munit:test>
+</mule>

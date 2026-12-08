@@ -198,6 +198,23 @@ class ErrorVectorsTest {
   }
 
   @Test
+  @DisplayName("Passed up")
+  void passedUpCompositeCause() {
+    JsonNode body = answer(trusting(), null, Failures.of(lowerConflict(", \"causes\": [{\"type\": \"urn:x\", "
+        + "\"title\": \"X\", \"status\": 400, \"referenceId\": \"a\", \"upstreamCode\": \"NOT_FOUND\"}]"))).body();
+    assertEquals("NOT_FOUND", body.get("causes").get(0).get("upstreamCode").asText());
+    assertEquals("a", body.get("causes").get(0).get("referenceId").asText());
+  }
+
+  @Test
+  @DisplayName("Invalid code")
+  void passedUpInvalidCode() {
+    JsonNode body = answer(trusting(), null, Failures.of(lowerConflict(", \"causes\": [{\"type\": \"urn:x\", "
+        + "\"title\": \"X\", \"status\": 400, \"upstreamCode\": \"a sentence\"}]"))).body();
+    assertFalse(body.has("causes"));
+  }
+
+  @Test
   @DisplayName("Invalid lower member: errors and causes are judged whole, and an invalid type passes nothing")
   void invalidMembers() {
     JsonNode body = answer(trusting(), null, Failures.of(

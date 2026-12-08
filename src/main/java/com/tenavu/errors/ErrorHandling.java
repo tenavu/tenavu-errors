@@ -68,6 +68,11 @@ final class ErrorHandling {
     this.warnings = warnings;
   }
 
+  /** The tables in effect, for reading a composite response. */
+  Decision decision() {
+    return decision;
+  }
+
   Result handle(Supplier<Failure> failure, Supplier<Origin> origin, String correlationId, boolean http,
       Supplier<List<Map<String, Object>>> applicationErrors) {
     String correlation = correlationId == null || correlationId.isEmpty() ? "unknown" : correlationId;

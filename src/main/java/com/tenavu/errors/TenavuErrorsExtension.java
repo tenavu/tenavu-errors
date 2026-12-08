@@ -8,6 +8,7 @@ import org.mule.runtime.extension.api.annotation.Configurations;
 import org.mule.runtime.extension.api.annotation.Export;
 import org.mule.runtime.extension.api.annotation.Extension;
 import org.mule.runtime.extension.api.annotation.dsl.xml.Xml;
+import org.mule.runtime.extension.api.annotation.error.ErrorTypes;
 import org.mule.sdk.api.annotation.JavaVersionSupport;
 import org.mule.sdk.api.meta.JavaVersion;
 
@@ -16,6 +17,7 @@ import org.mule.sdk.api.meta.JavaVersion;
 @Xml(prefix = "tenavu-errors", namespace = "http://tenavu.com/schema/mule/tenavu-errors")
 @JavaVersionSupport({JavaVersion.JAVA_17})
 @Configurations(TenavuErrorsConfig.class)
+@ErrorTypes(CompositeErrorType.class)
 @Export(resources = {"tenavu/errors.xml", "tenavu/errors-with-logger.xml"})
 public class TenavuErrorsExtension {
 }

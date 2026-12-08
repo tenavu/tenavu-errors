@@ -1,11 +1,13 @@
 /*
- * The one operation, tenavu-errors:handle, which the shipped handler calls. Why: the behaviour
- * is Java and the XML only puts the result in the variables the listener reads. It never fails.
+ * The operations: tenavu-errors:handle, which the shipped handler calls and which never fails, and
+ * tenavu-errors:read-composite, which an application calls after a Salesforce composite request.
+ * Why: the behaviour is Java and the XML only uses the results.
  */
 package com.tenavu.errors;
 
 import org.mule.runtime.api.message.Error;
 import org.mule.runtime.api.metadata.TypedValue;
+import org.mule.runtime.extension.api.annotation.error.Throws;
 import org.mule.runtime.extension.api.annotation.param.Config;
 import org.mule.runtime.extension.api.annotation.param.Optional;
 import org.mule.runtime.extension.api.annotation.param.display.Placement;
@@ -41,5 +43,20 @@ public class ErrorOperations {
                 errors.getDataType().getMediaType().getSubType().toLowerCase(java.util.Locale.ROOT).endsWith("json")));
     return new HandledError(result.status(), result.body(), result.headers(), result.answersHttp(),
         result.firstHandling());
+  }
+
+  /**
+   * Reads a Salesforce composite response answered with 200: it raises nothing for the failed
+   * sub-requests and writes no log, and the application decides what to do.
+   *
+   * @param config the configuration, whose tables decide each cause
+   * @param response the response, parsed or as JSON; the default is the payload
+   * @return outcome, causes, causesOmitted and failedStatuses
+   */
+  @Throws(CompositeErrorTypes.class)
+  public CompositeResult readComposite(@Config TenavuErrorsConfig config,
+      @Optional(defaultValue = "#[payload]")
+      @Summary("The composite response, parsed or as JSON. The default is the payload.") TypedValue<Object> response) {
+    return CompositeResponse.read(config.handling().decision(), response == null ? null : response.getValue());
   }
 }
