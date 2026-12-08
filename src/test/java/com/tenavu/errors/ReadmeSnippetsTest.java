@@ -35,4 +35,13 @@ class ReadmeSnippetsTest {
       assertTrue(readme.contains(shown), "not in the README: " + shown);
     }
   }
+
+  @Test
+  @DisplayName("The README shows the composite reading that MUnit runs")
+  void compositeSnippet() throws IOException {
+    String run = squeezed("src/test/munit/composite-test-suite.xml");
+    Matcher flow = Pattern.compile("<sub-flow name=\"composite-readme\"> (.*?) </sub-flow>").matcher(run);
+    assertTrue(flow.find(), "no composite-readme flow");
+    assertTrue(squeezed("README.md").contains(flow.group(1).replaceAll("\\s+", " ")), "not in the README");
+  }
 }

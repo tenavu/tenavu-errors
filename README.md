@@ -3,8 +3,8 @@
 Error handling for Mule 4, part of the tenavu family: a Mule extension (Java SDK) with one global
 error handler that answers every failure with an RFC 9457 problem and writes one `error` event,
 following section 3 of the
-[tenavu contract](https://github.com/tenavu/tenavu-contract/blob/889f81b/docs/contract.md)
-(commit `889f81b`, the pin of the files copied here). That section owns the status, the problem's
+[tenavu contract](https://github.com/tenavu/tenavu-contract/blob/3322a88/docs/contract.md)
+(commit `3322a88`, the pin of the files copied here). That section owns the status, the problem's
 members, the default tables and the lookup order; this page says how to use them.
 
 **Status: nothing is published.** Build it from source. What it does not do, and what was not
@@ -59,6 +59,32 @@ For a handler of your own, `tenavu-errors:handle` returns `status`, `body`, `hea
 `answersHttp` (the execution came in through an HTTP source) and `firstHandling` (this handling is
 the one that writes the failure's event). A configuration with `loggerWritesEvent="true"` writes no
 event: log it yourself when `firstHandling` is true.
+
+## Salesforce composite responses
+
+A Salesforce `/composite` request answers 200 while sub-requests fail, so no error is raised. Read
+the response after the call:
+
+```xml
+<tenavu-errors:read-composite config-ref="tenavu-errors-config" target="composite"/>
+<choice>
+<when expression="#[vars.composite.outcome == 'partial']">
+<set-variable variableName="tenavuOutcome" value="partial"/>
+<set-variable variableName="tenavuFailedStatuses" value="#[vars.composite.failedStatuses]"/>
+</when>
+</choice>
+```
+
+The result has `outcome` (`success`, or `partial` when any sub-request failed, also when all did),
+`causes` (at most 20), `causesOmitted` and `failedStatuses`. A cause has what your error table
+decides for the sub-request's status, its `referenceId` and `upstreamCode`, Salesforce's
+`errorCode` when it looks like a code. Nothing else of a sub-request is taken: `message` stays in
+your payload. The operation raises nothing for failed sub-requests and writes no log; whether to
+raise is yours. The two variables give `tenavu-logger` the `partial` end.
+
+`response` is the payload by default, parsed or JSON. For a response inside another object, pass
+that part: `response="#[payload.payload]"`. A value that is not a composite response fails with
+`TENAVU-ERRORS:INVALID_COMPOSITE`.
 
 ## The listener block
 

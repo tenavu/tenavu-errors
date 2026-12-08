@@ -71,6 +71,22 @@ final class Decision {
     return table.row(failure.namespace(), failure.identifier(), failure.status());
   }
 
+  /** A cause for a called system's status alone: no error type, trusted problem or Retry-After. */
+  Map<String, Object> received(int status) {
+    Failure failure = new Failure("", "", status, null, () -> null, null, List.of(), List.of());
+    return cause(single(failure, row(failure)).problem());
+  }
+
+  private static Map<String, Object> cause(Map<String, Object> decided) {
+    Map<String, Object> cause = new LinkedHashMap<>();
+    for (String member : List.of(TYPE, TITLE, STATUS, DETAIL, CODE, ORIGIN)) {
+      if (decided.get(member) != null) {
+        cause.put(member, decided.get(member));
+      }
+    }
+    return cause;
+  }
+
   /** The answer when the decision itself fails: 500 internal, whatever the tables say. */
   Answer internal() {
     Row row = Row.of(500);
@@ -192,13 +208,7 @@ final class Decision {
       } else if (causes.size() >= MAX_CAUSES) {
         omitted++;
       } else {
-        Map<String, Object> decided = decide(child).problem();
-        Map<String, Object> cause = new LinkedHashMap<>();
-        for (String member : List.of(TYPE, TITLE, STATUS, DETAIL, CODE, ORIGIN)) {
-          if (decided.get(member) != null) {
-            cause.put(member, decided.get(member));
-          }
-        }
+        Map<String, Object> cause = cause(decide(child).problem());
         cause.put("route", route.index());
         causes.add(cause);
       }
@@ -260,7 +270,8 @@ final class Decision {
         boolean valid = switch (String.valueOf(entry.getKey())) {
           case TYPE, TITLE, STATUS -> true;
           case DETAIL -> member instanceof String;
-          case CODE, ORIGIN -> text(member);
+          case CODE, ORIGIN, "referenceId" -> text(member);
+          case "upstreamCode" -> member instanceof String code && CompositeResponse.UPSTREAM_CODE.matcher(code).matches();
           case "route" -> integer(member) != null && integer(member) >= 0;
           default -> false;
         };

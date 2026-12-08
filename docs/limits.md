@@ -8,8 +8,12 @@
   the floor and neutral ones.
 - No business key in the event.
 - No retry, circuit breaker, notification, dead letter queue or translation.
+- Of Salesforce's composite resources only `/composite` is read: not `graph`, `batch`, `sobjects`
+  or `tree`. The causes it gives are not put in the problem of a later error.
 
 ## How it behaves at the edges
+
+- `read-composite` reads the whole response into memory, and consumes a non-repeatable stream.
 
 - A called system's body is read only when it is text, bytes or a repeatable stream, and up to
   1 MiB. Otherwise nothing of it passes up and the table decides.
@@ -27,6 +31,8 @@
   with that inner error as a single one, so the answer has no `causes` (read in the code, not tested).
 
 ## Not verified
+
+- `read-composite` was not run against a Salesforce organisation: its tests use made-up responses.
 
 - This repository's build runs no whole application: that a runtime deploys with no table and next to the
   application's own `<configuration>` settings, refuses to deploy on a wrong table or a missing
