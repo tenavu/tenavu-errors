@@ -10,5 +10,19 @@ HTTP connector and works with either.
 **Rejected: a cause's `route` instead of `referenceId`.** The position is not what the application
 named; the contract change is small. `route` is not written.
 
+**Proposed contract rule** (section 3, "Composite responses"):
+
+> A Salesforce `/composite` response (`compositeResponse`) answers 200 while sub-requests fail. A
+> sub-request failed when its `httpStatusCode` is neither 2xx nor 304. The outcome is `partial`
+> when any failed, also when all did, otherwise `success`. Each failed one is a cause, in response
+> order, decided as a called system's response with that status, with no trusted problem and no
+> `Retry-After`: `type`, `title`, `status`, `detail`, `code`, the application's own `origin`, and
+> `referenceId` when it is a non-empty string, after the floor detectors. At most 20; the rest are
+> counted. Nothing of a sub-request's body or headers is taken. The statuses as answered are what
+> the logger's category reads.
+
+**The result says `causesOmitted`**, as Java members are named, always present (0 when none);
+`causes_omitted` stays the problem's member.
+
 **Not verified:** the response shape comes from `audit-logging-lib`'s `CompositeErrors` and search
 summaries of Salesforce's pages, not from a real org.

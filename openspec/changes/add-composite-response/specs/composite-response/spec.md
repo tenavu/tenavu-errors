@@ -4,33 +4,33 @@ Reading the failed sub-requests of a Salesforce composite response that answered
 ## ADDED Requirements
 
 ### Requirement: The operation
-`tenavu-errors:read-composite` SHALL take `response` (default `#[payload]`), a parsed or JSON object with a `compositeResponse` array, and return `outcome`, `causes`, `causesOmitted` and `failedStatuses`. It SHALL raise nothing for failed sub-requests, write no event or log line, and leave the payload and variables as they were.
+`tenavu-errors:read-composite` SHALL take the connector's configuration and `response` (default `#[payload]`) and return `outcome`, `causes`, `causesOmitted` and `failedStatuses`, to `target` when set. `response` is an object with a `compositeResponse` array, parsed, or JSON as text, bytes or a stream, whatever its media type.
 
 #### Scenario: JSON response
-- **WHEN** the payload is a JSON response with one sub-request of 201 and one of 400
-- **THEN** the result has one cause and the flow goes on with the same payload
+- **WHEN** the payload is a JSON response with one sub-request of 201 and one of 400, and `target` is set
+- **THEN** the target has one cause and the payload and other variables are unchanged
 
 #### Scenario: Parsed response
 - **WHEN** `response` is the same content already parsed
 - **THEN** the result is the same
 
-### Requirement: Outcome of a composite response
-A sub-request SHALL be failed when its `httpStatusCode` is neither 2xx nor 304. `outcome` SHALL be `success` when none failed, `partial` when some failed and some did not, and `failure` when all failed. `failedStatuses` SHALL hold the status of every failed sub-request, as answered, in response order.
+### Requirement: Only a reading
+The operation SHALL raise nothing for failed sub-requests and write no event or log line.
+
+#### Scenario: All failed
+- **WHEN** every sub-request failed
+- **THEN** the flow goes on and nothing is logged
+
+### Requirement: Failed sub-requests and causes
+`outcome`, `causes` and `causesOmitted` SHALL follow section 3, composite responses, of the contract. `failedStatuses` SHALL hold the status of every failed sub-request, as answered, in response order. Each cause SHALL be valid against `causes` in `schemas/problem.schema.json`. The new vectors SHALL pass.
 
 #### Scenario: All succeeded
-- **WHEN** the statuses are 200, 201 and 304
-- **THEN** `outcome` is `success` and `causes` and `failedStatuses` are empty
+- **WHEN** the statuses are 200, 201 and 304, or `compositeResponse` is empty
+- **THEN** `outcome` is `success`, `causes` and `failedStatuses` are empty and `causesOmitted` is 0
 
 #### Scenario: Rolled back
 - **WHEN** an `allOrNone` response has every sub-request at 400
-- **THEN** `outcome` is `failure`
-
-#### Scenario: Empty
-- **WHEN** `compositeResponse` is empty
-- **THEN** `outcome` is `success`
-
-### Requirement: Causes by referenceId
-Each failed sub-request SHALL give one cause, in response order, as section 3, composite responses: `type`, `title`, `status`, `detail`, `code` and `origin` from the error table for that status, and its `referenceId` when it is a non-empty string, after the floor detectors. At most 20; `causesOmitted` counts the rest, and is 0 otherwise.
+- **THEN** `outcome` is `partial`
 
 #### Scenario: Table
 - **WHEN** a sub-request `create-order` answers 401
@@ -39,6 +39,10 @@ Each failed sub-request SHALL give one cause, in response order, as section 3, c
 #### Scenario: Application row
 - **WHEN** the application's table has a row for `400`
 - **THEN** a failed 400 sub-request has that row's slug, title and code
+
+#### Scenario: Unusable referenceId
+- **WHEN** a failed sub-request's `referenceId` is a number
+- **THEN** its cause has none
 
 #### Scenario: Too many
 - **WHEN** 23 sub-requests failed
@@ -52,7 +56,7 @@ The result SHALL hold nothing of a sub-request's `body` or `httpHeaders`.
 - **THEN** none of them is in the result
 
 ### Requirement: Not a composite response
-The operation SHALL fail with `TENAVU-ERRORS:INVALID_COMPOSITE` when `response` is not an object with a `compositeResponse` array, or an item has no whole `httpStatusCode` from 100 to 599. The error SHALL repeat nothing of the response.
+The operation SHALL fail with `TENAVU-ERRORS:INVALID_COMPOSITE` when `response` is not an object with a `compositeResponse` array, or an item has no `httpStatusCode` that is a whole number from 100 to 599 (text is not). The error SHALL repeat nothing of the response.
 
 #### Scenario: Other body
 - **WHEN** `response` is a Salesforce error array, text that is not JSON, or null
@@ -61,3 +65,7 @@ The operation SHALL fail with `TENAVU-ERRORS:INVALID_COMPOSITE` when `response` 
 #### Scenario: Broken item
 - **WHEN** one item has no `httpStatusCode`
 - **THEN** the operation fails and returns no partial result
+
+#### Scenario: No leak in the error
+- **WHEN** the broken item's neighbour has a body with a record's values
+- **THEN** the error's description holds none of them
