@@ -31,8 +31,9 @@ table) already gives this to the error connector, as the outcome `partial`.
 - An option to leave `referenceId` out: the operation logs nothing, so it reaches a log only if the
   application puts it there.
 - Raising the error, and passing these causes into `tenavu-errors:handle`.
-- Any change to `tenavu-logger`: it already reads `vars.tenavuOutcome` `partial` and
+- A change to `tenavu-logger` here: for the outcome it already reads `vars.tenavuOutcome` `partial` and
   `vars.tenavuFailedStatuses`, which the application sets from the result, only when the outcome is `partial`.
+  The new cause members in its events are a card of their own.
 - Calling Salesforce, retrying sub-requests, a dependency on a Salesforce connector.
 
 ## Decisions (Bruno, 2026-12-08)

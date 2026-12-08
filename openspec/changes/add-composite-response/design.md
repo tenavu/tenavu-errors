@@ -21,7 +21,8 @@ named; the contract change is small. `route` is not written.
 > counted. A cause also has `upstreamCode`: the `errorCode` of the first item of the sub-request's
 > body, when that body is an array and the value is 1 to 80 ASCII letters, digits or `_`. Nothing
 > else of a sub-request's body or headers is taken: it is the third exception to the floor. The
-> statuses as answered are what the logger's category reads.
+> statuses as answered are what the logger's category reads. An `upstreamCode` that a floor detector
+> would change is left out (in the log, one that any detector in effect would change).
 
 **`upstreamCode`, not `code`:** `code` is the company's own, from its table; both are kept.
 
