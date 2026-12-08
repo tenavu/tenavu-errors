@@ -14,7 +14,6 @@
 ## How it behaves at the edges
 
 - `read-composite` reads the whole response into memory, and consumes a non-repeatable stream.
-
 - A called system's body is read only when it is text, bytes or a repeatable stream, and up to
   1 MiB. Otherwise nothing of it passes up and the table decides.
 - A type changed on the way up (an `error-mapping` on a `flow-ref`): the one event describes the
@@ -33,7 +32,6 @@
 ## Not verified
 
 - `read-composite` was not run against a Salesforce organisation: its tests use made-up responses.
-
 - This repository's build runs no whole application: that a runtime deploys with no table and next to the
   application's own `<configuration>` settings, refuses to deploy on a wrong table or a missing
   property, and reads a catalog from a company's jar, is checked in

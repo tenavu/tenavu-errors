@@ -98,8 +98,10 @@ final class CompositeResponse {
           return Json.read(in.readAllBytes());
         }
       }
-      if (value instanceof InputStream in) {
-        return Json.read(in.readAllBytes());
+      if (value instanceof InputStream stream) {
+        try (stream) {
+          return Json.read(stream.readAllBytes());
+        }
       }
       return value;
     } catch (IOException | RuntimeException e) {

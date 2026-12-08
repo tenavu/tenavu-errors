@@ -173,6 +173,11 @@ class CompositeResponseTest {
     }
   }
 
+  private static String whole(CompositeResult result) {
+    return Json.write(Arrays.asList(result.getOutcome(), result.getCauses(), result.getCausesOmitted(),
+        result.getFailedStatuses()));
+  }
+
   @Test
   @DisplayName("Parsed response, bytes and a stream")
   void otherForms() {
@@ -180,9 +185,9 @@ class CompositeResponseTest {
     byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
     Map<String, Object> parsed = Map.of("compositeResponse",
         List.of(Map.of("referenceId", "a", "httpStatusCode", 400, "body", List.of())));
-    String expected = Json.write(read(null, text).getCauses());
+    String expected = whole(read(null, text));
     for (Object form : List.of(parsed, bytes, new ByteArrayInputStream(bytes))) {
-      assertEquals(expected, Json.write(read(null, form).getCauses()));
+      assertEquals(expected, whole(read(null, form)));
     }
   }
 

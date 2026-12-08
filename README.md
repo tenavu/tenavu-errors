@@ -78,7 +78,8 @@ the response after the call:
 The result has `outcome` (`success`, or `partial` when any sub-request failed, also when all did),
 `causes` (at most 20), `causesOmitted` and `failedStatuses`. A cause has what your error table
 decides for the sub-request's status, its `referenceId` and `upstreamCode`, Salesforce's
-`errorCode` when it looks like a code. Nothing else of a sub-request is taken: `message` stays in
+`errorCode` when it looks like a code. A sub-request has no Mule error type, so only status rows
+(`400`) and `ANY` of your table apply, never a row keyed by a type. Nothing else of a sub-request is taken: `message` stays in
 your payload. The operation raises nothing for failed sub-requests and writes no log; whether to
 raise is yours. The two variables give `tenavu-logger` the `partial` end.
 
