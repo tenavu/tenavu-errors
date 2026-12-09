@@ -344,8 +344,8 @@
     <!--
       mvn -Prelease deploy: what Maven Central asks of a release, and only then, so that the default
       build stays light: the sources and the javadoc as jars, the signature (gpg) and the upload to
-      the Central Portal (server id "central", its token). The release workflow runs it on a tag,
-      with -DskipTests (the tests are the required checks the workflow's gate reads).
+      the Central Portal (server id "central", its token). Today only snapshot.yml runs it, by hand, with
+      -DskipTests; a release workflow comes with the release.
       -Dgpg.skip builds the same files without signing, to look at them.
     -->
     <profile>
