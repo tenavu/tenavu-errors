@@ -86,7 +86,7 @@ final class ErrorTable {
   /** The default table for a called system's status; null when no row matches. */
   private static Row byStatus(int status) {
     if (status == 401 || status == 403 || status == 407) {
-      return Row.of(500);
+      return Row.refusedBelow();
     }
     if (status == 408) {
       return Row.of(504);
