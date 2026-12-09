@@ -27,7 +27,8 @@ Article: none
 - Whole-application tests, alone or with `tenavu-logger`, are in `tenavu/tenavu-tests`, run on demand;
   they block no pull request or tag. This repository takes none: no `src/it`
 - Run locally: not applicable
-- Deliver and verify: nothing is released before the whole family is ready; a merge into `main`
+- Deliver and verify: a SNAPSHOT by hand, docs/snapshot.md; nothing is released before the whole
+  family is ready; a merge into `main`
   delivers nothing
 
 ## Rules for this repository
@@ -42,7 +43,10 @@ Article: none
   listed in docs/limits.md as not verified.
 - The version stays `1.0.0-SNAPSHOT` until the release process removes it, tags and deploys to
   Maven Central. The first official version is 1.0.0; no version, tag or release is made to try
-  something out.
+  something out. The one exception is `snapshot.yml`: it publishes that SNAPSHOT to the
+  Central Portal's snapshot repository by hand, so that `tenavu-examples` and `tenavu-tests` resolve it as they will
+  resolve the release, and is off until the owner sets `MAVEN_SNAPSHOT_PUBLISH`. Its deploy step
+  passes the settings `setup-java` writes with the Central token; `.mvn/settings.xml` stays without servers.
 - Libraries bundled with the connector (compile and runtime scope, transitive ones included) stay at
   their latest versions, and the
   README's "Dependencies" table lists them.
