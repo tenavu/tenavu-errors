@@ -24,7 +24,7 @@ The operation SHALL raise nothing for failed sub-requests and write no event or 
 - **THEN** the flow goes on and nothing is logged
 
 ### Requirement: Failed sub-requests and causes
-`outcome`, `causes` and `causesOmitted` SHALL follow section 3, composite responses, of the contract at commit `3322a88`. `failedStatuses` SHALL hold the status of every failed sub-request, as answered, in response order. Each cause SHALL be valid against `causes` in `schemas/problem.schema.json`. The new vectors SHALL pass.
+`outcome`, `causes` and `causesOmitted` SHALL follow section 3, composite responses, of the contract at commit `e32d8f5`. `failedStatuses` SHALL hold the status of every failed sub-request, as answered, in response order. Each cause SHALL be valid against `causes` in `schemas/problem.schema.json`. The new vectors SHALL pass.
 
 #### Scenario: All succeeded
 - **WHEN** the statuses are 200, 201 and 304, or `compositeResponse` is empty
@@ -36,7 +36,7 @@ The operation SHALL raise nothing for failed sub-requests and write no event or 
 
 #### Scenario: Table
 - **WHEN** a sub-request `create-order` answers 401
-- **THEN** its cause is 500 `internal` with `referenceId` `create-order`, and `failedStatuses` is `[401]`
+- **THEN** its cause is 500 `internal` with `code` `UPSTREAM_AUTH` and `referenceId` `create-order`, and `failedStatuses` is `[401]`
 
 #### Scenario: Application row
 - **WHEN** the application's table has a row for `400`

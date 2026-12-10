@@ -3,8 +3,8 @@
 Error handling for Mule 4, part of the tenavu family: a Mule extension (Java SDK) with one global
 error handler that answers every failure with an RFC 9457 problem and writes one `error` event,
 following section 3 of the
-[tenavu contract](https://github.com/tenavu/tenavu-contract/blob/7aef2d8/docs/contract.md)
-(commit `7aef2d8`, the pin of the files copied here). That section owns the status, the problem's
+[tenavu contract](https://github.com/tenavu/tenavu-contract/blob/e32d8f5/docs/contract.md)
+(commit `e32d8f5`, the pin of the files copied here). That section owns the status, the problem's
 members, the default tables and the lookup order; this page says how to use them.
 
 **Status: nothing is published.** Build it from source. What it does not do, and what was not

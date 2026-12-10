@@ -241,6 +241,7 @@
       <munit-tools:assert-equals actual="#[attributes.statusCode]" expected="#[500]"/>
       <munit-tools:assert-equals actual="#[attributes.headers.'content-type' startsWith 'application/problem+json']" expected="#[true]"/>
       <munit-tools:assert-equals actual="#[payload.&quot;type&quot;]" expected="#['urn:tenavu:problem:internal']"/>
+      <munit-tools:assert-equals actual="#[payload.code]" expected="#['UPSTREAM_AUTH']"/>
     </munit:validation>
   </munit:test>
 
