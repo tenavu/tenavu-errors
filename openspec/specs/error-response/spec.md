@@ -6,7 +6,7 @@ The status, headers and RFC 9457 problem a failure gets, as section 3 of the ten
 ## Requirements
 
 ### Requirement: The error table of the contract
-The status, `type`, `title`, `detail` and `code` of a handled failure SHALL be those of section 3 of the contract at commit `e32d8f5`: both default tables, retries, the lookup order over the application's table and company catalogs, slugs, titles, default details, `correlationId` and `origin`. Every case of `vectors/errors/` SHALL pass.
+The status, `type`, `title`, `detail` and `code` of a handled failure SHALL be those of section 3 of the contract at commit `2ae9a64`: both default tables, retries, the lookup order over the application's table and company catalogs, slugs, titles, default details, `correlationId` and `origin`. Every case of `vectors/errors/` SHALL pass.
 
 #### Scenario: Vectors
 - **WHEN** the vectors of `vectors/errors/` run against the connector
