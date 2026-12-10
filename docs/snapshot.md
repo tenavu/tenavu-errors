@@ -16,7 +16,7 @@ without the tag policy: no release workflow exists here yet):
    ```bash
    gh api -X PUT repos/tenavu/tenavu-errors/environments/maven-central \
      -F 'reviewers[][type]=User' -F 'reviewers[][id]=<owner user id>' \
-     -f 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
+     -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
    gh api -X POST repos/tenavu/tenavu-errors/environments/maven-central/deployment-branch-policies -f name=main -f type=branch
    # CENTRAL_USERNAME, CENTRAL_PASSWORD, GPG_PRIVATE_KEY and GPG_PASSPHRASE, one command for each,
    # from the items of the vault (`set -o pipefail` stops an empty secret when `op read` fails):
