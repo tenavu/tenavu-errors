@@ -116,6 +116,7 @@ class CompositeResponseTest {
     JsonNode cause = causes(result).get(0);
     assertEquals(500, cause.get("status").asInt());
     assertEquals("urn:tenavu:problem:internal", cause.get("type").asText());
+    assertEquals("UPSTREAM_AUTH", cause.get("code").asText());
     assertEquals("create-order", cause.get("referenceId").asText());
     assertEquals(List.of(401), result.getFailedStatuses());
   }
