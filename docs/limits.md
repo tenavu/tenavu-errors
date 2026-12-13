@@ -39,6 +39,15 @@
 - A `RETRY_EXHAUSTED` that has its own table row and wraps a composite or another retry is decided
   with that inner error as a single one, so the answer has no `causes` (read in the code, not tested).
 
+## Where it ran
+
+- In this repository's tests: Mule CE 4.9.0, in MUnit.
+- By hand on CloudHub 2.0, Mule 4.9.17 and Java 17:
+  [tenavu-examples](https://github.com/tenavu/tenavu-examples), on 13 December 2026, with a declined payment, a
+  timeout, a failure of the called system and an amount over the limit; and the 12 scenarios of the three APIs of
+  [tenavu-tests/layers](https://github.com/tenavu/tenavu-tests/tree/main/layers), on 10 December 2026.
+- By hand on CloudHub 2.0, Mule 4.13.2: one application and one failure, a 401 of the called system.
+
 ## Not verified
 
 - `read-composite` was not run against a Salesforce organisation: its tests use made-up responses.
@@ -49,9 +58,8 @@
 - `tenavu/errors-with-logger.xml` in a running application is not tested by this repository's build,
   which has no `tenavu-logger`: those scenarios run in
   [`tenavu-tests`](https://github.com/tenavu/tenavu-tests), on demand.
-- Anything on an enterprise runtime or module, and CloudHub: the build and tests run on Mule CE
-  4.9.0 only, and no later runtime was tried.
-- Errors raised by a source, and flows that consume a queue or a topic.
+- No Mule version other than 4.9.0, 4.9.17 and 4.13.2, and no enterprise runtime outside CloudHub 2.0.
+- Errors raised by a source, and flows that start from a topic.
 - The status of a called system, suppressed errors and composite children are read through methods
   the runtime's public API does not declare. They are tested on 4.9.0; another runtime could change
   them, and the table would then decide without them.
