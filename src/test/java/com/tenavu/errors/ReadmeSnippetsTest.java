@@ -34,10 +34,12 @@ class ReadmeSnippetsTest {
       assertTrue(readme.contains(shown), "not in the README: " + shown);
     }
     String shipped = squeezed("src/main/resources/tenavu/errors.xml");
-    Matcher steps = Pattern.compile("<tenavu-errors:handle .*?(?= </on-error-propagate>)").matcher(shipped);
-    assertTrue(steps.find(), "no steps in tenavu/errors.xml");
-    for (String shown : List.of(steps.group(), "<tenavu-errors:config name=\"tenavu-errors-config\"/>")) {
-      assertTrue(shipped.contains(shown), "not in tenavu/errors.xml: " + shown);
+    Matcher steps = Pattern.compile("<on-error-propagate name=\"tenavu-errors-on-error\"( .*?</on-error-propagate>)").matcher(shipped);
+    assertTrue(steps.find(), "no handler in tenavu/errors.xml");
+    String config = "<tenavu-errors:config name=\"tenavu-errors-config\"/>";
+    assertTrue(shipped.contains(config), "not in tenavu/errors.xml: " + config);
+    for (String shown : List.of(config,
+        "<error-handler name=\"tenavu-errors\"> <on-error-propagate" + steps.group(1) + " </error-handler>")) {
       assertTrue(readme.contains(shown), "not in the README: " + shown);
     }
   }

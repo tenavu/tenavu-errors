@@ -13,6 +13,8 @@
 
 ## How it behaves at the edges
 
+- `upstreamCode` is given only when Salesforce's `errorCode` is 1 to 80 letters, digits or `_` and holds nothing
+  that is masked. Otherwise the cause comes without it.
 - `read-composite` reads the whole response into memory, and consumes a non-repeatable stream.
 - A called system's body is read only when it is text, bytes or a repeatable stream, and up to
   1 MiB. Otherwise nothing of it passes up and the table decides.
@@ -59,6 +61,7 @@
   which has no `tenavu-logger`: those scenarios run in
   [`tenavu-tests`](https://github.com/tenavu/tenavu-tests), on demand.
 - No Mule version other than 4.9.0, 4.9.17 and 4.13.2, and no enterprise runtime outside CloudHub 2.0.
+- No enterprise module, such as `ee:transform`, batch or cache.
 - Errors raised by a source, and flows that start from a topic.
 - The status of a called system, suppressed errors and composite children are read through methods
   the runtime's public API does not declare. They are tested on 4.9.0; another runtime could change

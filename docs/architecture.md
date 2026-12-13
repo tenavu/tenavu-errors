@@ -9,10 +9,11 @@ and in section 3 of the [contract](https://github.com/tenavu/tenavu-contract/blo
 
 1. `MuleFailures` reads the Mule error into a `Failure`, a plain Java record. Nothing after it needs a
    Mule runtime.
-2. `Decision` chooses the answer with the rows of `ErrorTable`: the application's first, then the catalogs
-   it extends, then the default ones.
-3. `ErrorHandling` gives the answer, and writes the event once for each failure. If anything goes wrong on
-   the way, the answer is a 500 and the log gets a warning.
+2. `Decision` chooses the answer with a row of `ErrorTable`. A row of the application replaces the one with the
+   same key in a catalog. The search goes from the exact error type to the wider keys, then to the default
+   table, and only then to the application's `ANY`: the order is in `ErrorTable.row`.
+3. `ErrorHandling` gives the answer and writes the event, once for each failure, unless tenavu-logger writes
+   it. If the decision fails, the answer is a 500. If the event fails, the answer stays. Both write a warning.
 4. The handler, which is XML, puts the answer in three variables, and the listener sends them.
 
 ## The classes
@@ -55,16 +56,21 @@ jar.
 A merge in the contract changes nothing here until the commit moves, in a pull request of this repository:
 
 1. Put the new commit in `src/test/resources/contract/commit`. It must be on the contract's `main`: the CI
-   refuses another one.
+   refuses another one. Two specs in `openspec/specs/` name the commit too: `error-response` and
+   `composite-response`.
 2. Run `scripts/contract-files.sh update <folder of tenavu-contract>`. Do not edit the copies by hand.
 3. Read what changed in the contract's `docs/contract.md` between the two commits: section 3, and what it takes
-   from sections 1 (the fields of an event) and 2 (masking).
-4. If a rule changed, change the code, with its test and the spec in `openspec/`. Two specs name the commit:
-   `error-response` and `composite-response`.
-5. Run `mvn clean verify`.
+   from sections 1 (the events) and 2 (masking).
+4. If a rule changed, change the code, with its test and the spec in `openspec/`. The default table is in the
+   code too, in `ErrorTable`.
+5. Run `mvn clean verify` and `openspec validate --all --strict`.
 
-A green build shows the rules that have vectors, and not a rule that changed only in the text. The default
-table is in the code too, in `ErrorTable`: a new row in the contract is a change of code here.
+**A green build is not enough.** It does not show a rule that changed only in the text, or a new file of
+vectors. A new file of masking has to be added to the list in `scripts/contract-files.sh`, and any new file
+needs a test that reads it.
+
+**tenavu-logger reads what this connector leaves.** The contract names the variable `tenavuErrorStatus`: the
+logger takes from it the status of a flow that failed. Do not rename it here alone.
 
 The version that each event carries, `tenavu.contract.version`, is written in `ErrorEvent`.
 
