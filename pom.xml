@@ -344,8 +344,8 @@
     <!--
       mvn -Prelease deploy: what Maven Central asks of a release, and only then, so that the default
       build stays light: the sources and the javadoc as jars, the signature (gpg) and the upload to
-      the Central Portal (server id "central", its token). Today only snapshot.yml runs it, by hand, with
-      -DskipTests; a release workflow comes with the release.
+      the Central Portal (server id "central", its token). release.yml runs it for a
+      tag and snapshot.yml by hand, both with -DskipTests.
       -Dgpg.skip builds the same files without signing, to look at them.
     -->
     <profile>
@@ -406,7 +406,7 @@
             <extensions>true</extensions>
             <configuration>
               <publishingServerId>central</publishingServerId>
-              <!-- The bundle is validated and published by the workflow's own step, not by default. -->
+              <!-- Nobody looks at the bundle in the Portal: once valid, it is published, and for good. -->
               <autoPublish>true</autoPublish>
               <waitUntil>published</waitUntil>
             </configuration>

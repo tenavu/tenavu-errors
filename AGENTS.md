@@ -26,6 +26,8 @@ Article: none
   `unit / verify` (profile `unit`)
 - Whole-application tests, alone or with `tenavu-logger`, are in `tenavu/tenavu-tests`, run on demand;
   they block no pull request or tag. This repository takes none: no `src/it`
+- Required checks on `main`: `build / verify`, `openspec / validate`, `workflows / lint`. Renaming a
+  job changes the ruleset and the gate of `release.yml`
 - Run locally: not applicable
 - Deliver and verify: docs/release.md for a version, docs/snapshot.md for a SNAPSHOT by hand. Nothing is released
   before the whole family is ready; until the owner turns the switches on, a merge into `main` delivers nothing
@@ -47,8 +49,8 @@ Article: none
   Maven Central. The first official version is 1.0.0; no version, tag or release is made to try
   something out. The one exception is `snapshot.yml`: it publishes that SNAPSHOT to the
   Central Portal's snapshot repository by hand, so that `tenavu-examples` and `tenavu-tests` resolve it as they will
-  resolve the release, and is off until the owner sets `MAVEN_SNAPSHOT_PUBLISH`. Its deploy step
-  passes the settings `setup-java` writes with the Central token; `.mvn/settings.xml` stays without servers.
+  resolve the release, and is off until the owner sets `MAVEN_SNAPSHOT_PUBLISH`. Its deploy step and the one of
+  `release.yml` pass the settings `setup-java` writes with the Central token; `.mvn/settings.xml` stays without servers.
 - Libraries bundled with the connector (compile and runtime scope, transitive ones included) stay at
   their latest versions, and the
   README's "Dependencies" table lists them.

@@ -17,8 +17,10 @@ uses ([snapshot.md](snapshot.md)). What is missing for a release:
 
 1. A release App with Contents, Pull requests and Issues read and write, installed on this repository.
 2. The environment `release-please`, with the variable `RELEASE_APP_CLIENT_ID` and the secret
-   `RELEASE_APP_PRIVATE_KEY` of that App.
-3. The ruleset `tags: v*`: only that App creates the tags, and nobody moves or deletes one.
+   `RELEASE_APP_PRIVATE_KEY` of that App, and a branch policy for `main` only: a workflow of another
+   branch must not read the key.
+3. The ruleset `tags: v*` exists and lets nobody create a tag: add the App to its bypass list, so that
+   only the App creates one.
 4. The tag policy of `maven-central`:
    `gh api -X POST repos/tenavu/tenavu-errors/environments/maven-central/deployment-branch-policies -f name='v*' -f type=tag`
 5. The switches, last:
@@ -28,4 +30,9 @@ uses ([snapshot.md](snapshot.md)). What is missing for a release:
    gh variable set MAVEN_CENTRAL_PUBLISH --body true -R tenavu/tenavu-errors
    ```
 
-   The first alone opens the release pull request, to read, and publishes nothing.
+   The first alone is safe to turn on: at the next push to `main` it opens the release
+   pull request, to read, and publishes nothing. Setting the variable starts no run.
+
+Do not merge the release pull request before every step above is done and `MAVEN_CENTRAL_PUBLISH` is
+`true`: the merge makes the tag, which nobody can move, and GitHub would announce a version that Maven
+Central does not have.

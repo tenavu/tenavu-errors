@@ -7,7 +7,8 @@ of [tenavu](https://tenavu.com) and needs no other connector of the family.
 **How to use it: [tenavu.com/docs/errors](https://tenavu.com/docs/errors/)**, also
 [in Portuguese](https://tenavu.com/pt/docs/errors/).
 
-Version 1.0.0 is not released. What exists is `1.0.0-SNAPSHOT`, to try, and it can change.
+Until 1.0.0 is on Maven Central (`com.tenavu:tenavu-errors-connector`), what exists is `1.0.0-SNAPSHOT`,
+to try, and it can change.
 
 ## In your application
 
