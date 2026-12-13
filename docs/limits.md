@@ -26,6 +26,10 @@
   would get events without the field (not tried).
 - The connector remembers a bounded number of running HTTP executions. One still running after about
   50,000 later starts may be forgotten, and its event then has no `http.response.status_code`.
+- The first failure after a start takes longer than the next ones: the runtime and the handler use
+  their error path for the first time. The connector loads its own part at the deployment. On three
+  applications that call each other (Mule CE 4.9.0, 0.5 CPU each, six starts), the first failure took
+  a median of 195 ms, against 277 ms without that loading, and the second one about 55 ms.
 - A `RETRY_EXHAUSTED` that has its own table row and wraps a composite or another retry is decided
   with that inner error as a single one, so the answer has no `causes` (read in the code, not tested).
 

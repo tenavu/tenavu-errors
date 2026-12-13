@@ -70,6 +70,32 @@ class ErrorHandlingTest {
   }
 
   @Test
+  @DisplayName("Preparing the handling writes no event and does not count as a handling")
+  void prepareLeavesNothing() {
+    RecordingLogger warnings = new RecordingLogger(false);
+    ErrorHandling own = new ErrorHandling(
+        Failures.settings(Map.of("tenavu.errors.trusted_type_bases", "urn:acme:problem:")), ErrorTable.empty(),
+        events, warnings);
+    own.prepare();
+    assertTrue(events.messages.isEmpty());
+    assertTrue(warnings.messages.isEmpty());
+    assertTrue(handle(own, ErrorHandlingTest::origin, true).firstHandling());
+    assertEquals(1, events.messages.size());
+  }
+
+  @Test
+  @DisplayName("A failure while preparing is a warning, not a failed deployment")
+  void prepareNeverFails() {
+    RecordingLogger warnings = new RecordingLogger(false);
+    new ErrorHandling(Failures.settings(Map.of()), failure -> {
+      throw new IllegalStateException("boom");
+    }, events, warnings).prepare();
+    assertEquals(1, warnings.messages.size());
+    assertFalse(warnings.messages.get(0).contains("boom"));
+    assertTrue(events.messages.isEmpty());
+  }
+
+  @Test
   @DisplayName("The warning when the file and the logger do not match")
   void warnings() {
     List<String> with = List.of("HTTP", "Tenavu Logger");

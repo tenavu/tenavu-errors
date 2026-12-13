@@ -78,6 +78,7 @@ public class TenavuErrorsConfig implements Initialisable, Disposable {
     if (warning != null) {
       LoggerFactory.getLogger(ErrorHandling.class).warn(warning);
     }
+    handling.prepare();
     failures = new MuleFailures(locator);
     // An anonymous class: the registry reads the notification type from the listener's interface.
     listener = new PipelineMessageNotificationListener<PipelineMessageNotification>() {
