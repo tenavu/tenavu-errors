@@ -30,11 +30,11 @@
   loggers use their error path for the first time. At the deployment the connector loads its JSON
   library and decides one made-up failure, which it neither logs nor counts; reading the Mule error is
   left to the first failure. If this step fails, one warning is written and the application deploys.
-- What that step is worth: on three applications that call each other (Mule CE 4.9.0, 0.5 CPU each,
-  `tenavu/errors-with-logger.xml`, six starts on each side, two successful requests before the
-  failure), the first failure took a median of 133 ms (92 to 223), against 518 ms (288 to 765) without
+- What that step is worth, on a laptop with other work on it: on three applications that call each
+  other (Mule CE 4.9.0, 0.5 CPU each, `tenavu/errors-with-logger.xml`, six starts on each side, two
+  successful requests before the failure), the first failure took a median of 133 ms (92 to 223), against 518 ms (288 to 765) without
   it, and the second one about 49 ms on both sides. Not measured: `tenavu/errors.xml`, a failure as the
-  first request, and the time added to the deployment.
+  first request, the gain with no CPU limit, and the time added to the deployment.
 - A `RETRY_EXHAUSTED` that has its own table row and wraps a composite or another retry is decided
   with that inner error as a single one, so the answer has no `causes` (read in the code, not tested).
 
