@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500" role="img" aria-labelledby="tenavu-errors-title tenavu-errors-desc" font-family="'IBM Plex Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <title id="tenavu-errors-title">tenavu-errors</title>
+  <desc id="tenavu-errors-desc">tenavu-errors icon: the plug of tenavu with its sign cut out.</desc>
+  <rect width="500" height="500" fill="#F6F3EC"/>
+  <g transform="scale(10)">
+    <g transform="translate(9 9) scale(1)" stroke="none">
+      <path d="M5.5 2 H7.425 V5.6 H8.575 V2 H10.625 V5.6 H11.775 V2 H13.825 V5.6 H14.975 V2 H17.025 V5.6 H18.175 V2 H20.225 V5.6 H21.375 V2 H23.425 V5.6 H24.575 V2 H26.5 Q29.5 2 29.5 5 V21.5 Q29.5 24 27 24 H23.5 V27 Q23.5 30 20.5 30 H11.5 Q8.5 30 8.5 27 V24 H5 Q2.5 24 2.5 21.5 V5 Q2.5 2 5.5 2 Z M17.46 7.995 L23.26 21.995 A1.58 1.58 0 0 1 21.8 24.18 L10.2 24.18 A1.58 1.58 0 0 1 8.74 21.995 L14.54 7.995 A1.58 1.58 0 0 1 17.46 7.995 Z M16 12.728 L19.435 21.02 L12.565 21.02 Z" fill="#0B6E75" fill-rule="evenodd"/>
+    </g>
+  </g>
+</svg>
