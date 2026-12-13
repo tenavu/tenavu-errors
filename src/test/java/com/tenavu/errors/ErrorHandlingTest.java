@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -81,6 +82,24 @@ class ErrorHandlingTest {
     assertTrue(warnings.messages.isEmpty());
     assertTrue(handle(own, ErrorHandlingTest::origin, true).firstHandling());
     assertEquals(1, events.messages.size());
+  }
+
+  @Test
+  @DisplayName("Preparing decides one failure and reads a called system's problem")
+  void prepareRunsThePath() {
+    Settings settings = Failures.settings(Map.of("tenavu.errors.trusted_type_bases", "urn:acme:problem:"));
+    Decision decision = new Decision(settings, ErrorTable.empty());
+    List<String> run = new ArrayList<>();
+    RecordingLogger warnings = new RecordingLogger(false);
+    new ErrorHandling(settings, failure -> {
+      run.add("decided");
+      return decision.decide(new Failure(failure.namespace(), failure.identifier(), failure.status(), null, () -> {
+        run.add("read");
+        return failure.lowerProblem().get();
+      }, null, List.of(), List.of()));
+    }, events, warnings).prepare();
+    assertEquals(List.of("decided", "read"), run);
+    assertTrue(warnings.messages.isEmpty());
   }
 
   @Test

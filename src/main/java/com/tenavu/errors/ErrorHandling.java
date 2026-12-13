@@ -78,9 +78,9 @@ final class ErrorHandling {
 
   /**
    * Runs one made-up failure through the decision, the problem and the event, and neither keeps nor
-   * writes it. Why: the classes of this path, the JSON library's above all, are then loaded at the
-   * deployment and not while the first failure waits for its answer. What goes wrong here is only
-   * warned about.
+   * writes it. Why: most classes of this path, the JSON library's above all, are then loaded at the
+   * deployment and not while the first failure waits for its answer. Reading the Mule error is not
+   * in it. What goes wrong here is only warned about.
    */
   void prepare() {
     try {
@@ -93,7 +93,7 @@ final class ErrorHandling {
             null, null, answer.status(), true), Instant.now());
       }
     } catch (RuntimeException | StackOverflowError | LinkageError e) {
-      warn("the handling could not be prepared at the deployment", e);
+      warn("errors are still handled, the first one may take longer: preparing for it failed", e);
     }
   }
 
