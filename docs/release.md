@@ -4,7 +4,9 @@ How a version reaches Maven Central (`com.tenavu:tenavu-errors-connector`). It i
 `tenavu-logger`, explained step by step in
 [its release.md](https://github.com/tenavu/tenavu-logger/blob/main/docs/release.md): release-please keeps
 the release pull request, its merge makes the tag `vX.Y.Z`, and the tag starts `release.yml`, which
-publishes after the reviewer of the environment `maven-central` approves.
+uploads after the reviewer of the environment `maven-central` approves. The version stops in the Central
+Portal, already validated: the owner opens
+[Deployments](https://central.sonatype.com/publishing/deployments), looks at the files and presses Publish, or Drop.
 
 A version on Maven Central cannot be removed or replaced. A mistake is fixed by a new version.
 
@@ -15,7 +17,7 @@ Nothing here publishes by itself: both workflows are off until the repository va
 The namespace, the signing key and the four secrets of `maven-central` are the ones the SNAPSHOT already
 uses ([snapshot.md](snapshot.md)). What is missing for a release:
 
-1. A release App with Contents, Pull requests and Issues read and write, installed on this repository.
+1. The release App of the family, `tenavu-logger-release`, installed on this repository too.
 2. The environment `release-please`, with the variable `RELEASE_APP_CLIENT_ID` and the secret
    `RELEASE_APP_PRIVATE_KEY` of that App, and a branch policy for `main` only: a workflow of another
    branch must not read the key.
