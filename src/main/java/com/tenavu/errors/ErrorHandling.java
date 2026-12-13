@@ -81,19 +81,24 @@ final class ErrorHandling {
    * writes it. Why: most classes of this path, the JSON library's above all, are then loaded at the
    * deployment and not while the first failure waits for its answer. Reading the Mule error is not
    * in it. What goes wrong here is only warned about.
+   *
+   * @return what was built: the problem and, unless the logger writes the event, the event's line;
+   *         empty when it failed
    */
-  void prepare() {
+  List<String> prepare() {
     try {
       Failure madeUp = new Failure("HTTP", "INTERNAL_SERVER_ERROR", 500, null, ErrorHandling::lowerProblem, null,
           List.of(), List.of());
       Decision.Answer answer = decide.apply(madeUp);
-      body(answer, "unknown", List.of());
-      if (!loggerWritesEvent) {
-        ErrorEvent.line(settings, new ErrorEvent.Fields("unknown", madeUp.type(), ErrorEvent.Place.UNKNOWN,
-            null, null, answer.status(), true), Instant.now());
+      String problem = body(answer, "unknown", List.of());
+      if (loggerWritesEvent) {
+        return List.of(problem);
       }
+      return List.of(problem, ErrorEvent.line(settings, new ErrorEvent.Fields("unknown", madeUp.type(),
+          ErrorEvent.Place.UNKNOWN, null, null, answer.status(), true), Instant.now()));
     } catch (RuntimeException | StackOverflowError | LinkageError e) {
       warn("errors are still handled, the first one may take longer: preparing for it failed", e);
+      return List.of();
     }
   }
 

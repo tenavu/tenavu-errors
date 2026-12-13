@@ -77,7 +77,11 @@ class ErrorHandlingTest {
     ErrorHandling own = new ErrorHandling(
         Failures.settings(Map.of("tenavu.errors.trusted_type_bases", "urn:acme:problem:")), ErrorTable.empty(),
         events, warnings);
-    own.prepare();
+    List<String> built = own.prepare();
+    assertEquals(2, built.size());
+    assertTrue(built.get(0).contains("urn:tenavu:problem:"), built.get(0));
+    assertTrue(built.get(1).contains("HTTP:INTERNAL_SERVER_ERROR"), built.get(1));
+    assertEquals(1, handling.prepare().size());
     assertTrue(events.messages.isEmpty());
     assertTrue(warnings.messages.isEmpty());
     assertTrue(handle(own, ErrorHandlingTest::origin, true).firstHandling());
