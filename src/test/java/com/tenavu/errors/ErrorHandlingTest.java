@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -66,6 +67,54 @@ class ErrorHandlingTest {
     assertEquals(500, result.status());
     assertTrue(result.body().contains("urn:tenavu:problem:internal"));
     assertTrue(result.firstHandling());
+    assertTrue(events.messages.isEmpty());
+  }
+
+  @Test
+  @DisplayName("Preparing the handling writes no event and does not count as a handling")
+  void prepareLeavesNothing() {
+    RecordingLogger warnings = new RecordingLogger(false);
+    ErrorHandling own = new ErrorHandling(
+        Failures.settings(Map.of("tenavu.errors.trusted_type_bases", "urn:acme:problem:")), ErrorTable.empty(),
+        events, warnings);
+    List<String> built = own.prepare();
+    assertEquals(2, built.size());
+    assertTrue(built.get(0).contains("urn:tenavu:problem:"), built.get(0));
+    assertTrue(built.get(1).contains("HTTP:INTERNAL_SERVER_ERROR"), built.get(1));
+    assertEquals(1, handling.prepare().size());
+    assertTrue(events.messages.isEmpty());
+    assertTrue(warnings.messages.isEmpty());
+    assertTrue(handle(own, ErrorHandlingTest::origin, true).firstHandling());
+    assertEquals(1, events.messages.size());
+  }
+
+  @Test
+  @DisplayName("Preparing decides one failure and reads a called system's problem")
+  void prepareRunsThePath() {
+    Settings settings = Failures.settings(Map.of("tenavu.errors.trusted_type_bases", "urn:acme:problem:"));
+    Decision decision = new Decision(settings, ErrorTable.empty());
+    List<String> run = new ArrayList<>();
+    RecordingLogger warnings = new RecordingLogger(false);
+    new ErrorHandling(settings, failure -> {
+      run.add("decided");
+      return decision.decide(new Failure(failure.namespace(), failure.identifier(), failure.status(), null, () -> {
+        run.add("read");
+        return failure.lowerProblem().get();
+      }, null, List.of(), List.of()));
+    }, events, warnings).prepare();
+    assertEquals(List.of("decided", "read"), run);
+    assertTrue(warnings.messages.isEmpty());
+  }
+
+  @Test
+  @DisplayName("A failure while preparing is a warning, not a failed deployment")
+  void prepareNeverFails() {
+    RecordingLogger warnings = new RecordingLogger(false);
+    new ErrorHandling(Failures.settings(Map.of()), failure -> {
+      throw new IllegalStateException("boom");
+    }, events, warnings).prepare();
+    assertEquals(1, warnings.messages.size());
+    assertFalse(warnings.messages.get(0).contains("boom"));
     assertTrue(events.messages.isEmpty());
   }
 

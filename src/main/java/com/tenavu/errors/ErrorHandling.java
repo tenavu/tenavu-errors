@@ -5,6 +5,9 @@
  */
 package com.tenavu.errors;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -71,6 +74,42 @@ final class ErrorHandling {
   /** The tables in effect, for reading a composite response. */
   Decision decision() {
     return decision;
+  }
+
+  /**
+   * Runs one made-up failure through the decision, the problem and the event, and neither keeps nor
+   * writes it. Why: most classes of this path, the JSON library's above all, are then loaded at the
+   * deployment and not while the first failure waits for its answer. Reading the Mule error is not
+   * in it. What goes wrong here is only warned about.
+   *
+   * @return what was built: the problem and, unless the logger writes the event, the event's line;
+   *         empty when it failed
+   */
+  List<String> prepare() {
+    try {
+      Failure madeUp = new Failure("HTTP", "INTERNAL_SERVER_ERROR", 500, null, ErrorHandling::lowerProblem, null,
+          List.of(), List.of());
+      Decision.Answer answer = decide.apply(madeUp);
+      String problem = body(answer, "unknown", List.of());
+      if (loggerWritesEvent) {
+        return List.of(problem);
+      }
+      return List.of(problem, ErrorEvent.line(settings, new ErrorEvent.Fields("unknown", madeUp.type(),
+          ErrorEvent.Place.UNKNOWN, null, null, answer.status(), true), Instant.now()));
+    } catch (RuntimeException | StackOverflowError | LinkageError e) {
+      warn("errors are still handled, the first one may take longer: preparing for it failed", e);
+      return List.of();
+    }
+  }
+
+  /** A called system's problem for {@link #prepare()}, read as a real one is. */
+  private static Map<String, Object> lowerProblem() {
+    try {
+      Json.read("{\"type\": \"about:blank\", \"status\": 500}".getBytes(StandardCharsets.UTF_8));
+      return null;
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
   }
 
   Result handle(Supplier<Failure> failure, Supplier<Origin> origin, String correlationId, boolean http,

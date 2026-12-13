@@ -26,6 +26,16 @@
   would get events without the field (not tried).
 - The connector remembers a bounded number of running HTTP executions. One still running after about
   50,000 later starts may be forgotten, and its event then has no `http.response.status_code`.
+- The first failure after a start takes longer than the next ones: the runtime, the handler and the
+  loggers use their error path for the first time. At the deployment the connector loads its JSON
+  library and decides one made-up failure, which it neither logs nor counts; reading the Mule error is
+  left to the first failure. If this step fails, one warning is written and the application deploys.
+- What that step is worth, as an indication: on three applications that call each other (Mule CE
+  4.9.0, 0.5 CPU each, `tenavu/errors-with-logger.xml`, six starts on each side, two successful requests
+  before the failure), the first failure took a median of 195 ms (103 to 248), against 277 ms (189 to
+  706) without it, and the second one about 55 ms on both sides. Measured on an earlier build of the
+  step, which loads the same JSON classes. Not measured: `tenavu/errors.xml`, a failure as the first
+  request, and the time added to the deployment.
 - A `RETRY_EXHAUSTED` that has its own table row and wraps a composite or another retry is decided
   with that inner error as a single one, so the answer has no `causes` (read in the code, not tested).
 

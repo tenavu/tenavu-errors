@@ -67,8 +67,7 @@ public class TenavuErrorsConfig implements Initialisable, Disposable {
     try {
       Settings settings = Settings.of(properties::resolveStringProperty);
       ErrorTable table = ErrorTable.load(muleContext.getExecutionClassLoader()::getResource);
-      handling = new ErrorHandling(settings, table, LoggerFactory.getLogger(ErrorEvent.LOGGER),
-          LoggerFactory.getLogger(ErrorHandling.class), loggerWritesEvent);
+      handling = handling(settings, table);
     } catch (IllegalArgumentException | IllegalStateException e) {
       throw new InitialisationException(I18nMessageFactory.createStaticMessage("tenavu-errors: " + e.getMessage()),
           e, this);
@@ -78,6 +77,7 @@ public class TenavuErrorsConfig implements Initialisable, Disposable {
     if (warning != null) {
       LoggerFactory.getLogger(ErrorHandling.class).warn(warning);
     }
+    handling.prepare();
     failures = new MuleFailures(locator);
     // An anonymous class: the registry reads the notification type from the listener's interface.
     listener = new PipelineMessageNotificationListener<PipelineMessageNotification>() {
@@ -97,6 +97,12 @@ public class TenavuErrorsConfig implements Initialisable, Disposable {
       }
     };
     notifications.registerListener(listener);
+  }
+
+  /** Apart so that a test can watch what the deployment does with it. */
+  ErrorHandling handling(Settings settings, ErrorTable table) {
+    return new ErrorHandling(settings, table, LoggerFactory.getLogger(ErrorEvent.LOGGER),
+        LoggerFactory.getLogger(ErrorHandling.class), loggerWritesEvent);
   }
 
   /** What to warn when the shipped file and the presence of the logger do not match, or null. */
