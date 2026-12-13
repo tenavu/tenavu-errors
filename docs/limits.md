@@ -41,7 +41,8 @@
   | Mule CE 4.9.0, 0.5 CPU each, on a laptop with other work on it, six starts | 518 ms (288 to 765) | 133 ms (92 to 223) |
 
   The second failure took the same with and without it: about 130 ms on CloudHub and 49 ms on CE. On
-  CloudHub the same applications without the connectors took 155 and 50 ms. The failure came after
+  CloudHub, copies of these applications without the connectors, cut down to the order's path, took
+  155 and 50 ms. The failure came after
   three successful requests on CloudHub and two on CE. More in the
   [performance page of `tenavu-logger`](https://github.com/tenavu/tenavu-logger/blob/main/docs/performance.md#across-three-applications).
   Not measured: `tenavu/errors.xml`, a failure as the first request, the gain with more CPU, and the
@@ -55,7 +56,8 @@
 - By hand on CloudHub 2.0, Mule 4.9.17 and Java 17:
   [tenavu-examples](https://github.com/tenavu/tenavu-examples), on 13 December 2026, with a declined payment, a
   timeout, a failure of the called system and an amount over the limit; and the 12 scenarios of the three APIs of
-  [tenavu-tests/layers](https://github.com/tenavu/tenavu-tests/tree/main/layers), on 10 December 2026.
+  [tenavu-tests/layers](https://github.com/tenavu/tenavu-tests/tree/main/layers), on 10 December 2026,
+  and the same three APIs again on 13 December 2026, for the times of the first failure above.
 - By hand on CloudHub 2.0, Mule 4.13.2: one application and one failure, a 401 of the called system.
 
 ## Not verified
