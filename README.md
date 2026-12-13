@@ -31,12 +31,16 @@ calls the connector:
 </error-handler>
 ```
 
-Anypoint Studio adds the namespace when you drag the connector. By hand, your `<mule>` element needs it:
+The `<mule>` element of that file needs the namespace:
 
-```xml
+```text
 xmlns:tenavu-errors="http://tenavu.com/schema/mule/tenavu-errors"
-xsi:schemaLocation="http://tenavu.com/schema/mule/tenavu-errors
-  http://tenavu.com/schema/mule/tenavu-errors/current/mule-tenavu-errors.xsd"
+```
+
+And the `xsi:schemaLocation` that it already has needs this pair:
+
+```text
+http://tenavu.com/schema/mule/tenavu-errors http://tenavu.com/schema/mule/tenavu-errors/current/mule-tenavu-errors.xsd
 ```
 
 And each listener sends what the handler left. Without this block Mule sends its own error text:
