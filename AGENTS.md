@@ -27,9 +27,8 @@ Article: none
 - Whole-application tests, alone or with `tenavu-logger`, are in `tenavu/tenavu-tests`, run on demand;
   they block no pull request or tag. This repository takes none: no `src/it`
 - Run locally: not applicable
-- Deliver and verify: a SNAPSHOT by hand, docs/snapshot.md; nothing is released before the whole
-  family is ready; a merge into `main`
-  delivers nothing
+- Deliver and verify: docs/release.md for a version, docs/snapshot.md for a SNAPSHOT by hand. Nothing is released
+  before the whole family is ready; until the owner turns the switches on, a merge into `main` delivers nothing
 
 ## Rules for this repository
 

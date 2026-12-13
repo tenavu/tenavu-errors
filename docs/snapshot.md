@@ -6,8 +6,7 @@ Central itself: the next SNAPSHOT replaces it and nobody can rely on an old one.
 `tenavu-examples` (the example application) and `tenavu-tests` (with the three-layer example) resolve the connector the way they will resolve the release.
 Nothing publishes by itself: the workflow does nothing until `MAVEN_SNAPSHOT_PUBLISH` is `true`.
 
-Setup, once, by the repository owner (the same as `tenavu-logger`'s, steps 6 and 7 of its docs/release.md,
-without the tag policy: no release workflow exists here yet):
+Setup, once, by the repository owner (the tag policy a release needs is in [release.md](release.md)):
 
 1. The namespace `com.tenavu` has SNAPSHOTs enabled in the Portal (done once for the namespace).
 2. Create the environment `maven-central` with a reviewer (the one who approves each run), a branch
