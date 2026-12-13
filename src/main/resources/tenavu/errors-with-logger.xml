@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  The handler of an application that has tenavu-logger (README). The same names as
-  tenavu/errors.xml, so an application changes only its import; the logger writes the error event,
+  The handler of an application that has tenavu-logger
+  (https://tenavu.com/docs/errors/shipped-handler/). The same names as tenavu/errors.xml, so an application changes only its import; the logger writes the error event,
   once for each failure. The answer is set before the call, and a failing call is caught here so
   that it cannot become a new error that changes the answer. The application declares the logger:
   this plugin does not depend on it.

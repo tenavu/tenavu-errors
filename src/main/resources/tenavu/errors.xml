@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  The handler an application imports (README). It holds no <configuration>: that element can
-  appear only once in an application. logException is false so that the runtime writes no block
+  The handler an application imports (https://tenavu.com/docs/errors/shipped-handler/). It holds
+  no <configuration>: that element can appear only once in an application. logException is false so that the runtime writes no block
   with the error's text. The handler sets the three variables the listener's http:error-response
   reads, and propagates the error.
 -->
