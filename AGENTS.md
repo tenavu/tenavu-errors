@@ -24,12 +24,14 @@ Article: none
 - CI (`.github/workflows/ci.yml`, reusable workflows of `tenavu/.github`): the build, the contract
   copies, `openspec validate` and `actionlint` on every pull request, with no secret, and
   `unit / verify` (profile `unit`)
+- Required checks on `main`: `build / verify`, `openspec / validate`, `workflows / lint`. Renaming a
+  job changes the ruleset
 - Whole-application tests, alone or with `tenavu-logger`, are in `tenavu/tenavu-tests`, run on demand;
   they block no pull request or tag. This repository takes none: no `src/it`
 - Run locally: not applicable
-- Deliver and verify: a SNAPSHOT by hand, docs/snapshot.md; nothing is released before the whole
-  family is ready; a merge into `main`
-  delivers nothing
+- Deliver and verify: docs/release.md. release-please opens the release pull request, its merge makes
+  the tag, `release.yml` publishes to Maven Central only when the repository variable
+  `MAVEN_CENTRAL_PUBLISH` is true (off until the owner turns it on). SNAPSHOT: docs/snapshot.md
 
 ## Rules for this repository
 
