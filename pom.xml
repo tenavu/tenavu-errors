@@ -12,7 +12,7 @@
 
   <groupId>com.tenavu</groupId>
   <artifactId>tenavu-errors-connector</artifactId>
-  <version>1.0.0</version>
+  <version>1.0.1-SNAPSHOT</version>
   <packaging>mule-extension</packaging>
 
   <name>tenavu errors connector</name>
